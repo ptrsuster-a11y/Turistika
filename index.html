@@ -24,6 +24,10 @@ section{padding:26px 0;border-top:1px solid var(--line)}
 
 header{background:var(--sign);color:#17150f;padding:14px 0 20px}
 #tip{max-width:1080px;margin:auto;padding:0 16px 10px;font-weight:600}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:12px}
+.pick button{height:52px;border:2px solid #17150f;border-radius:4px;background:#fff;color:#17150f;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.pick button[aria-pressed=true]{background:#17150f;color:#fff}
+.pick i{font-style:normal;font-weight:800;font-size:15px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff}
 .tools{margin:12px 0}.tools .b{border-color:#17150f}
 .pin{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #0009;color:#fff;font:800 16px Overpass,sans-serif}
 .pk{display:grid;gap:6px;width:170px}.pk button{min-height:44px;border:0;border-radius:4px;background:#17150f;color:#fff;font:600 16px Overpass,sans-serif}
@@ -78,8 +82,10 @@ ol{padding-left:22px}
 <h1><span class="mark" aria-hidden="true"></span>Turistický plánovač</h1>
 </div>
 <div id="tip">Ťukni do mapy a vyber štart, cieľ alebo bod po ceste.</div>
+<div class="wrap pick" role="group" aria-label="Čo vyberáš na mape"><button type="button" data-m="from"><i style="background:#1b7a35">A</i>Štart</button><button type="button" data-m="via"><i style="background:#1c62c4">+</i>Cez</button><button type="button" data-m="to"><i style="background:#c8161d">B</i>Cieľ</button></div>
 <div id="map" aria-label="Mapa trasy"></div>
-<div class="wrap"><div class="btns tools"><button type="button" class="b" id="gps">Štart z mojej polohy</button><button type="button" class="b" id="clr">Vymazať body</button></div>
+<div class="wrap"><label for="base" style="margin-top:12px">Mapa</label><select id="base"></select>
+<div class="btns tools"><button type="button" class="b" id="gps">Moja poloha</button><button type="button" class="b" id="clr">Vymazať body</button></div>
 <form id="form" autocomplete="off">
   <div class="f"><label for="from">Odkiaľ</label><input id="from" placeholder="napr. Štrbské Pleso" required><div class="sug" hidden></div></div>
   <div class="f"><label for="via">Cez (nepovinné)</label><input id="via" placeholder="chata, sedlo, vrchol"><div class="sug" hidden></div><div id="chips"></div></div>
@@ -100,6 +106,9 @@ ol{padding-left:22px}
   <svg id="prof" role="img" aria-label="Výškový profil trasy"></svg>
   <div class="dim" id="ptxt">Prejdi prstom po profile a miesto sa ukáže na mape.</div>
   <div class="btns"><button class="b main" id="gpx">Stiahnuť do Garminu (GPX)</button><button class="b" id="alt">Ukázať inú trasu</button></div>
+  <h3 style="margin:22px 0 0">Otvoriť trasu inde</h3>
+  <div class="btns"><a class="b" id="goog" target="_blank" rel="noopener">Google Maps</a><button class="b" id="gex">Garmin Explore (GPX)</button><a class="b" href="https://www.oma.sk/" target="_blank" rel="noopener">oma.sk</a></div>
+  <p class="dim" style="margin-top:8px">Google si medzi tvojimi bodmi vypočíta vlastnú trasu, ktorá nemusí viesť po značke. Do Garmin Explore sa prenesie presne táto. Na oma.sk sa otvorí len úvodná stránka.</p>
   <details><summary>Ako dostať trasu do hodiniek</summary>
   <ol><li>Ťukni na „Stiahnuť do Garminu“ a súbor otvor alebo zdieľaj do aplikácie Garmin Connect.</li><li>V Garmin Connect trasu ulož ako turistickú.</li><li>Otvor Tréning a plánovanie → Trasy, vyber ju a daj Odoslať do zariadenia.</li><li>Na hodinkách spusti Turistiku → Navigácia → Trasy.</li></ol>
   <p class="dim">Hodinky musia podporovať trasy (Courses). Názvy položiek sa podľa modelu môžu mierne líšiť.</p></details>
@@ -108,7 +117,7 @@ ol{padding-left:22px}
 <section><h2>Horská záchranná služba</h2><div id="ava"></div><h3 id="nh">Podmienky a výstrahy</h3><div id="news"></div>
   <div class="sos"><div>Tiesňové volanie HZS</div><a href="tel:153">153</a><a href="tel:18300">18 300</a><a href="tel:112">112</a></div></section>
 </div>
-<section class="dim">Trasy: BRouter a OpenStreetMap. Mapa: OpenTopoMap (CC-BY-SA), značky Waymarked Trails. Počasie: Open-Meteo (DWD ICON, ECMWF, NOAA GFS) a MET Norway. Lavíny: SLP HZS cez EAWS. Výstrahy: hzs.sk. Aplikácia je pomôcka, nie náhrada úsudku: uzávery a značenie v teréne majú vždy prednosť.</section>
+<section class="dim">Trasy: BRouter a OpenStreetMap. Mapy: Freemap Slovakia, GKÚ a NLC, OpenTopoMap, značky Waymarked Trails. Počasie: Open-Meteo (DWD ICON, ECMWF, NOAA GFS) a MET Norway. Lavíny: SLP HZS cez EAWS. Výstrahy: hzs.sk. Aplikácia je pomôcka, nie náhrada úsudku: uzávery a značenie v teréne majú vždy prednosť.</section>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -125,9 +134,21 @@ const get=async(u,text)=>{const r=await fetch(u,{signal:AbortSignal.timeout?.(30
 
 /* ---------- mapa ---------- */
 const map=L.map('map').setView([48.95,19.7],8);
-L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap, SRTM | OpenTopoMap (CC-BY-SA)'}).addTo(map);
-L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png',{maxZoom:18,opacity:.8,attribution:'Waymarked Trails'}).addTo(map);
+const hd=devicePixelRatio>1?'@2x':'',osm='© prispievatelia OpenStreetMap',fm=', Freemap Slovakia (CC-BY-SA)';
+const marks=()=>L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png',{maxZoom:19,maxNativeZoom:18,attribution:'Waymarked Trails'});
+const BASE={
+  outdoor:['Turistická podrobná (Freemap)',()=>[L.tileLayer('https://outdoor.tiles.freemap.sk/{z}/{x}/{y}'+hd,{maxZoom:19,attribution:osm+fm})]],
+  oma:['Turistická klasická (Freemap, podklad ako oma.sk)',()=>[L.tileLayer('https://tile.freemap.sk/T/{z}/{x}/{y}.jpeg',{maxZoom:19,maxNativeZoom:16,attribution:osm+fm})]],
+  foto:['Letecká so značkami (ortofoto SR)',()=>[L.tileLayer('https://ofmozaika.tiles.freemap.sk/{z}/{x}/{y}.jpg',{maxZoom:19,attribution:'Ortofotomozaika SR © GKÚ, NLC, Freemap Slovakia'}),marks()]],
+  topo:['Topografická (OpenTopoMap)',()=>[L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:19,maxNativeZoom:17,attribution:osm+', SRTM, OpenTopoMap (CC-BY-SA)'}),marks()]],
+  osm:['Základná s cestami (OpenStreetMap)',()=>[L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:osm}),marks()]]};
+let layers=[];
+const setBase=k=>{layers.forEach(l=>l.remove());layers=BASE[k][1]();layers.forEach(l=>l.addTo(map));$('base').value=k;try{localStorage.setItem('mapa',k)}catch{}};
+$('base').innerHTML=Object.entries(BASE).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+$('base').onchange=e=>setBase(e.target.value);
+{let k;try{k=localStorage.getItem('mapa')}catch{}setBase(Object.hasOwn(BASE,k)?k:'outdoor')}
 let line=null,dot=null,R=null,alt=0,run=0;
+let mode='from';
 const P={from:null,to:null},V=[],pins=[];
 const nice=c=>'Bod '+num(c[1],4)+' / '+num(c[0],4);
 /* meno najbližšieho miesta do 150 m, inak súradnice */
@@ -140,23 +161,27 @@ function show(){
   const put=(p,t,col)=>{if(!p)return;const m=L.marker([p.c[1],p.c[0]],{draggable:true,autoPan:true,icon:L.divIcon({className:'',html:`<div class="pin" style="background:${col}">${t}</div>`,iconSize:[34,34],iconAnchor:[17,17]})}).addTo(map);
     m.on('dragend',async()=>{const q=m.getLatLng();p.c=[q.lng,q.lat];p.n=nice(p.c);p.n=await label(p.c);show();auto()});pins.push(m)};
   put(P.from,'A','#1b7a35');V.forEach((v,i)=>put(v,i+1,'#1c62c4'));put(P.to,'B','#c8161d');
-  $('tip').textContent=!P.from?'Ťukni do mapy a vyber štart.':!P.to?'Štart je zadaný. Teraz ťukni na cieľ.':'Body môžeš posúvať prstom. Ťuknutím pridáš ďalší.';
+  $('tip').textContent=mode==='from'?'Ťukni do mapy na miesto štartu.':mode==='to'?'Ťukni do mapy na cieľ.':mode==='via'?'Ťukni na každé miesto, cez ktoré chceš ísť. Skončíš ťuknutím na Cez.':'Bod posunieš prstom. Ďalší pridáš výberom Štart, Cez alebo Cieľ.';
+  document.querySelectorAll('.pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
 }
 const auto=()=>{if(P.from&&P.to){alt=0;plan()}};
+document.querySelector('.pick').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(m){mode=mode===m?null:m;show()}};
+const next=()=>{if(mode!=='via')mode=!P.from?'from':!P.to?'to':null};
 async function setPoint(id,c){
-  const p={n:nice(c),c};if(id==='via')V.push(p);else P[id]=p;show();
+  const p={n:nice(c),c};if(id==='via')V.push(p);else P[id]=p;next();show();
   const n=await label(c);if(p.n!==n){p.n=n;show()}auto();
 }
 map.on('click',e=>{
-  const c=[e.latlng.lng,e.latlng.lat],d=document.createElement('div');d.className='pk';
+  const c=[e.latlng.lng,e.latlng.lat];if(mode)return setPoint(mode,c);
+  const d=document.createElement('div');d.className='pk';
   d.innerHTML='<button data-k="from">Štart</button><button data-k="via">Cez tento bod</button><button data-k="to">Cieľ</button>';
   d.onclick=x=>{const k=x.target.dataset.k;if(k){map.closePopup();setPoint(k,c)}};
   L.popup().setLatLng(e.latlng).setContent(d).openOn(map);
 });
 $('chips').onclick=e=>{const b=e.target.closest('button');if(b){V.splice(+b.dataset.i,1);show();auto()}};
-$('clr').onclick=()=>{run++;P.from=P.to=null;V.length=0;for(const i of ['from','via','to'])$(i).value='';line?.remove();dot?.remove();line=dot=R=null;$('out').hidden=true;$('go').disabled=false;$('msg').textContent='';show()};
+$('clr').onclick=()=>{run++;P.from=P.to=null;V.length=0;mode='from';for(const i of ['from','via','to'])$(i).value='';line?.remove();dot?.remove();line=dot=R=null;$('out').hidden=true;$('go').disabled=false;$('msg').textContent='';show()};
 $('gps').onclick=()=>{const no=()=>{$('msg').className='err';$('msg').textContent='Polohu sa nepodarilo zistiť. Povoľ ju v prehliadači, alebo ťukni štart do mapy.'};
-  if(!navigator.geolocation)return no();navigator.geolocation.getCurrentPosition(g=>{const c=[g.coords.longitude,g.coords.latitude];map.setView([c[1],c[0]],14);setPoint('from',c)},no,{enableHighAccuracy:true,timeout:15000})};
+  if(!navigator.geolocation)return no();navigator.geolocation.getCurrentPosition(g=>{const c=[g.coords.longitude,g.coords.latitude];map.setView([c[1],c[0]],14);setPoint(mode||'from',c)},no,{enableHighAccuracy:true,timeout:15000})};
 
 /* ---------- našepkávač miest ---------- */
 const KIND={peak:'vrchol',saddle:'sedlo',alpine_hut:'chata',wilderness_hut:'útulňa',guidepost:'rázcestník',lake:'pleso, jazero',village:'obec',town:'mesto',city:'mesto',hamlet:'osada',station:'stanica',stop:'zastávka',bus_stop:'zastávka',parking:'parkovisko',restaurant:'reštaurácia',waterfall:'vodopád',castle:'hrad'};
@@ -166,7 +191,7 @@ for(const id of ['from','via','to']){
   $(id).addEventListener('input',()=>{if(id!=='via'&&P[id]){P[id]=null;const v=$(id).value;show();$(id).value=v}clearTimeout(t);const q=$(id).value.trim(),my=++k;box.hidden=true;if(q.length<3)return;
     t=setTimeout(async()=>{try{const r=await search(q);if(my!==k)return;
       box.innerHTML=r.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.n)}<small>${esc(x.d)}</small></button>`).join('')||'<button type="button">Nič sa nenašlo</button>';box.hidden=false;
-      box.onclick=e=>{const b=e.target.closest('button');box.hidden=true;const x=r[b?.dataset.i];if(x){k++;if(id==='via'){V.push(x);$('via').value=''}else P[id]=x;show();map.setView([x.c[1],x.c[0]],14);auto()}};
+      box.onclick=e=>{const b=e.target.closest('button');box.hidden=true;const x=r[b?.dataset.i];if(x){k++;if(id==='via'){V.push(x);$('via').value=''}else P[id]=x;next();show();map.setView([x.c[1],x.c[0]],14);auto()}};
     }catch{}},350)});
   $(id).addEventListener('blur',()=>setTimeout(()=>{if(!box.contains(document.activeElement))box.hidden=true},250));
 }
@@ -196,7 +221,7 @@ async function plan(){
   const my=++run,msg=$('msg');msg.className='';msg.textContent='Hľadám trasu…';$('go').disabled=true;
   try{
     for(const id of ['from','via','to'])if($(id).value.trim()&&!P[id]){const r=await search($(id).value.trim());if(!r[0])throw Error('Miesto „'+$(id).value+'“ som nenašiel. Skús iný názov.');if(id==='via'){V.push(r[0]);$('via').value=''}else P[id]=r[0]}
-    show();
+    next();show();
     const pts=[P.from,...V,P.to];if($('back').checked)pts.push(P.from);
     let g;try{g=await get('https://brouter.de/brouter?lonlats='+pts.map(p=>p.c[0].toFixed(5)+','+p.c[1].toFixed(5)).join('%7C')+'&profile=hiking-mountain&format=geojson&alternativeidx='+alt)}
     catch(e){throw Error(/not mapped|no track|target island/i.test(e.message)?'Medzi týmito bodmi sa nedá nájsť pešia trasa. Vyber bod bližšie k chodníku.':'Server s trasami teraz neodpovedá. Skús to o chvíľu znova.')}
@@ -210,7 +235,9 @@ async function plan(){
 function draw(){
   $('out').hidden=false;$('name').textContent=R.name;
   line?.remove();dot?.remove();dot=null;
-  line=L.polyline(R.c.map(p=>[p[1],p[0]]),{color:'#c8161d',weight:5}).addTo(map);map.fitBounds(line.getBounds(),{padding:[24,24]});
+  const ll=p=>p.c[1].toFixed(5)+','+p.c[0].toFixed(5),mid=[...V,...($('back').checked?[P.to]:[])];
+  $('goog').href='https://www.google.com/maps/dir/?api=1&travelmode=walking&origin='+ll(P.from)+'&destination='+ll($('back').checked?P.from:P.to)+(mid.length?'&waypoints='+encodeURIComponent(mid.map(ll).join('|')):'');
+  line=L.polyline(R.c.map(p=>[p[1],p[0]]),{color:'#c8161d',weight:5}).addTo(map);if(!mode)map.fitBounds(line.getBounds(),{padding:[24,24]});
   $('nums').innerHTML=[[num(R.len,1)+' km','dĺžka'],[dur(R.h),'čas bez prestávok, koniec '+hm(R.t1)],['+'+num(R.up)+' m','stúpanie, klesanie '+num(R.down)+' m'],[num(R.c[R.hi][2])+' m','najvyššie miesto']].map(x=>`<div><b>${x[0]}</b><span class="dim">${x[1]}</span></div>`).join('');
   const m=R.t0.getMonth()+1,tatry=R.c.some(p=>p[0]>19.55&&p[0]<20.45&&p[1]>49.12&&p[1]<49.32);
   if(tatry&&(m>=11||m<=5))R.w.push('V TANAP-e platí od 1. novembra do 31. mája sezónna uzávera vysokohorských chodníkov. Aplikácia uzavreté úseky nepozná, over ich v <a href="https://hzs.sk/category/podmienky-a-vystrahy/" target="_blank" rel="noopener">oznamoch HZS</a> alebo na webe Správy TANAP-u.');
@@ -303,7 +330,7 @@ const makeGpx=()=>`<?xml version="1.0" encoding="UTF-8"?>
 <trk><name>${esc(R.name)}</name><type>hiking</type><trkseg>
 ${R.c.map(p=>`<trkpt lat="${p[1]}" lon="${p[0]}"><ele>${p[2]??0}</ele></trkpt>`).join('\n')}
 </trkseg></trk></gpx>`;
-$('gpx').onclick=async()=>{
+$('gpx').onclick=$('gex').onclick=async()=>{
   const fn=(R.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'trasa')+'.gpx';
   const f=new File([makeGpx()],fn,{type:'application/gpx+xml'});
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
