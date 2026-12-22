@@ -34,7 +34,9 @@ header{background:var(--sign);color:#17150f;padding:14px 0 20px}
 .tools{margin:12px 0}.tools .b{border-color:#17150f}
 .pin{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #0009;color:#fff;font:800 16px Overpass,sans-serif}
 .pk{display:grid;gap:6px;width:170px}.pk button{min-height:44px;border:0;border-radius:4px;background:#17150f;color:#fff;font:600 16px Overpass,sans-serif}
-#chips{display:flex;flex-wrap:wrap;gap:6px}#chips button{min-height:44px;margin-top:6px;border:2px solid #17150f;border-radius:4px;background:#fff;color:#17150f;padding:4px 10px;text-align:left}
+#chips .row{display:grid;grid-template-columns:28px minmax(0,1fr) 44px 44px 44px;gap:6px;align-items:center;margin-top:6px;overflow-wrap:anywhere}
+#chips .n{width:28px;height:28px;border-radius:50%;background:#1c62c4;color:#fff;font-weight:800;display:grid;place-items:center}
+#chips button{height:44px;border:2px solid #17150f;border-radius:4px;background:#fff;color:#17150f;font-size:20px;font-weight:800;padding:0;cursor:pointer}#chips button:disabled{opacity:.3}
 header h1{font-size:28px;display:flex;gap:12px;align-items:center;margin-bottom:8px}
 .mark{width:30px;height:30px;flex:none;background:linear-gradient(#fff 33.3%,#c8161d 33.3% 66.6%,#fff 66.6%)}
 form{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
@@ -201,7 +203,7 @@ const label=async c=>{try{const j=await Promise.race([get(`https://photon.komoot
   const h=j.features.filter(f=>f.properties.name&&f.properties.osm_key!=='highway'&&dist(f.geometry.coordinates,c)<150)[0];return h?h.properties.name:nice(c)}catch{return nice(c)}};
 function show(){
   $('from').value=P.from?.n??$('from').value;$('to').value=P.to?.n??$('to').value;
-  $('chips').innerHTML=V.map((v,i)=>`<button type="button" data-i="${i}" aria-label="Odstrániť ${esc(v.n)}">${i+1}. ${esc(v.n)} ×</button>`).join('');
+  $('chips').innerHTML=V.map((v,i)=>`<div class="row"><span class="n">${i+1}</span><span>${esc(v.n)}</span><button type="button" data-a="-1" data-i="${i}" aria-label="Posunúť skôr: ${esc(v.n)}" ${i?'':'disabled'}>↑</button><button type="button" data-a="1" data-i="${i}" aria-label="Posunúť neskôr: ${esc(v.n)}" ${i<V.length-1?'':'disabled'}>↓</button><button type="button" data-a="0" data-i="${i}" aria-label="Odstrániť: ${esc(v.n)}">×</button></div>`).join('');
   pins.splice(0).forEach(m=>m.remove());
   const put=(p,t,col)=>{if(!p)return;const m=L.marker([p.c[1],p.c[0]],{draggable:true,autoPan:true,icon:L.divIcon({className:'',html:`<div class="pin" style="background:${col}">${t}</div>`,iconSize:[34,34],iconAnchor:[17,17]})}).addTo(map);
     m.on('dragend',async()=>{const q=m.getLatLng();p.c=[q.lng,q.lat];p.n=nice(p.c);p.n=await label(p.c);show();auto()});pins.push(m)};
@@ -212,8 +214,11 @@ function show(){
 const auto=()=>{if(P.from&&P.to){alt=0;plan()}};
 document.querySelector('.pick').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(m){mode=mode===m?null:m;show()}};
 const next=()=>{if(mode!=='via')mode=!P.from?'from':!P.to?'to':null};
+/* nový bod Cez ide tam, kde najmenej predĺži trasu; na koniec, ak iné miesto výrazne nepomôže */
+const addVia=p=>{const q=[P.from,...V,P.to],d=(a,b)=>a&&b?dist(a.c,b.c):0,cost=i=>d(q[i],p)+d(p,q[i+1])-d(q[i],q[i+1]),n=V.length;let at=n;
+  for(let i=P.from?0:1;i<n;i++)if(cost(i)<cost(at)*(at===n?.75:1))at=i;V.splice(at,0,p)};
 async function setPoint(id,c){
-  const p={n:nice(c),c};if(id==='via')V.push(p);else P[id]=p;next();show();
+  const p={n:nice(c),c};if(id==='via')addVia(p);else P[id]=p;next();show();
   const n=await label(c);if(p.n!==n){p.n=n;show()}auto();
 }
 map.on('click',e=>{
@@ -223,7 +228,8 @@ map.on('click',e=>{
   d.onclick=x=>{const k=x.target.dataset.k;if(k){map.closePopup();setPoint(k,c)}};
   L.popup().setLatLng(e.latlng).setContent(d).openOn(map);
 });
-$('chips').onclick=e=>{const b=e.target.closest('button');if(b){V.splice(+b.dataset.i,1);show();auto()}};
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,a=+b.dataset.a,[v]=V.splice(i,1);if(a)V.splice(i+a,0,v);show();
+  if(a)($('chips').querySelector(`[data-i="${i+a}"][data-a="${a}"]:not(:disabled)`)||$('chips').querySelector(`[data-i="${i+a}"][data-a="${-a}"]`))?.focus({preventScroll:true});auto()};
 $('clr').onclick=()=>{run++;P.from=P.to=null;V.length=0;mode='from';for(const i of ['from','via','to'])$(i).value='';line?.remove();dot?.remove();line=dot=R=null;$('out').hidden=$('mini').hidden=true;$('go').disabled=false;$('msg').textContent='';show()};
 $('gps').onclick=()=>{const no=()=>{$('msg').className='err';$('msg').textContent='Polohu sa nepodarilo zistiť. Povoľ ju v prehliadači, alebo ťukni štart do mapy.'};
   if(!navigator.geolocation)return no();navigator.geolocation.getCurrentPosition(g=>{const c=[g.coords.longitude,g.coords.latitude];map.setView([c[1],c[0]],14);setPoint(mode||'from',c)},no,{enableHighAccuracy:true,timeout:15000})};
@@ -236,7 +242,7 @@ for(const id of ['from','via','to']){
   $(id).addEventListener('input',()=>{if(id!=='via'&&P[id]){P[id]=null;const v=$(id).value;show();$(id).value=v}clearTimeout(t);const q=$(id).value.trim(),my=++k;box.hidden=true;if(q.length<3)return;
     t=setTimeout(async()=>{try{const r=await search(q);if(my!==k)return;
       box.innerHTML=r.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.n)}<small>${esc(x.d)}</small></button>`).join('')||'<button type="button">Nič sa nenašlo</button>';box.hidden=false;
-      box.onclick=e=>{const b=e.target.closest('button');box.hidden=true;const x=r[b?.dataset.i];if(x){k++;if(id==='via'){V.push(x);$('via').value=''}else P[id]=x;next();show();map.setView([x.c[1],x.c[0]],14);auto()}};
+      box.onclick=e=>{const b=e.target.closest('button');box.hidden=true;const x=r[b?.dataset.i];if(x){k++;if(id==='via'){addVia(x);$('via').value=''}else P[id]=x;next();show();map.setView([x.c[1],x.c[0]],14);auto()}};
     }catch{}},350)});
   $(id).addEventListener('blur',()=>setTimeout(()=>{if(!box.contains(document.activeElement))box.hidden=true},250));
 }
@@ -265,7 +271,7 @@ $('alt').onclick=()=>{alt=(alt+1)%4;plan()};
 async function plan(){
   const my=++run,msg=$('msg');msg.className='';msg.textContent='Hľadám trasu…';$('go').disabled=true;
   try{
-    for(const id of ['from','via','to'])if($(id).value.trim()&&!P[id]){const r=await search($(id).value.trim());if(!r[0])throw Error('Miesto „'+$(id).value+'“ som nenašiel. Skús iný názov.');if(id==='via'){V.push(r[0]);$('via').value=''}else P[id]=r[0]}
+    for(const id of ['from','via','to'])if($(id).value.trim()&&!P[id]){const r=await search($(id).value.trim());if(!r[0])throw Error('Miesto „'+$(id).value+'“ som nenašiel. Skús iný názov.');if(id==='via'){addVia(r[0]);$('via').value=''}else P[id]=r[0]}
     next();show();
     const pts=[P.from,...V,P.to];if($('back').checked)pts.push(P.from);
     let g;try{g=await get('https://brouter.de/brouter?lonlats='+pts.map(p=>p.c[0].toFixed(5)+','+p.c[1].toFixed(5)).join('%7C')+'&profile=hiking-mountain&format=geojson&alternativeidx='+alt+($('stick').checked?'&profile:hiking_routes_preference=2.0':''))}
