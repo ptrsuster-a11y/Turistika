@@ -31,6 +31,7 @@ header{background:var(--sign);color:#17150f;padding:14px 0 20px}
 .pick button{height:52px;border:2px solid #17150f;border-radius:4px;background:#fff;color:#17150f;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 .pick button[aria-pressed=true]{background:#17150f;color:#fff}
 .pick i{font-style:normal;font-weight:800;font-size:15px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff}
+#area{margin-top:12px;padding:12px;border:2px solid #17150f;border-radius:4px}#area .b{margin-top:10px;border-color:#17150f}#adel{margin-top:10px;border-color:#17150f}
 .tools{margin:12px 0}.tools .b{border-color:#17150f}
 .pin{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #0009;color:#fff;font:800 16px Overpass,sans-serif}
 .pk{display:grid;gap:6px;width:170px}.pk button{min-height:44px;border:0;border-radius:4px;background:#17150f;color:#fff;font:600 16px Overpass,sans-serif}
@@ -130,7 +131,11 @@ $('gf').onsubmit=async e=>{e.preventDefault();$('gb').disabled=true;say('Overuje
 <div class="wrap pick" role="group" aria-label="Čo vyberáš na mape"><button type="button" data-m="from"><i style="background:#1b7a35">A</i>Štart</button><button type="button" data-m="via"><i style="background:#1c62c4">+</i>Cez</button><button type="button" data-m="to"><i style="background:#c8161d">B</i>Cieľ</button></div>
 <div id="mw"><div id="map" aria-label="Mapa trasy"></div><button type="button" id="full" aria-pressed="false">Celá obrazovka</button><div id="mini" hidden></div></div>
 </div>
-<div class="wrap"><label for="base" style="margin-top:12px">Mapa</label><select id="base"></select>
+<div class="wrap"><div class="two" style="margin-top:12px"><div><label for="reg">Oblasť</label><select id="reg"></select></div><div><label for="base">Mapa</label><select id="base"></select></div></div>
+<div id="area" hidden>
+  <div class="f"><label for="aq">Krajina, pohorie, park alebo mesto</label><input id="aq" placeholder="napr. Dolomity, Patagónia, Madeira"><div class="sug" id="as" hidden></div></div>
+  <button type="button" class="b" id="ahere">Uložiť to, čo je teraz na mape</button></div>
+<button type="button" class="b" id="adel" hidden>Odstrániť túto oblasť zo zoznamu</button>
 <div class="btns tools"><button type="button" class="b" id="gps">Moja poloha</button><button type="button" class="b" id="clr">Vymazať body</button></div>
 <form id="form" autocomplete="off">
   <div class="f"><label for="from">Odkiaľ</label><input id="from" placeholder="napr. Štrbské Pleso" required><div class="sug" hidden></div></div>
@@ -161,10 +166,11 @@ $('gf').onsubmit=async e=>{e.preventDefault();$('gb').disabled=true;say('Overuje
   <p class="dim">Hodinky musia podporovať trasy (Courses). Názvy položiek sa podľa modelu môžu mierne líšiť.</p></details>
 </section>
 <section><h2>Počasie na najvyššom mieste</h2><div id="wx"></div></section>
-<section><h2>Horská záchranná služba</h2><div id="ava"></div><h3 id="nh">Podmienky a výstrahy</h3><div id="news"></div>
+<section id="hzs"><h2>Horská záchranná služba</h2><div id="ava"></div><h3 id="nh">Podmienky a výstrahy</h3><div id="news"></div>
   <div class="sos"><div>Tiesňové volanie HZS</div><a href="tel:153">153</a><a href="tel:18300">18 300</a><a href="tel:112">112</a></div></section>
+<section id="abroad" hidden><h2>Bezpečnosť</h2><ul class="news" id="al"></ul><p>Výstrahy a uzávery sa pre túto krajinu nenačítavajú. Pred túrou si ich zisti na miestnych stránkach.</p><div class="sos"><div>Tiesňové volanie</div><span id="at2"></span></div></section>
 </div>
-<section class="dim">Trasy: BRouter a OpenStreetMap. Mapy: Freemap Slovakia, GKÚ a NLC, OpenTopoMap, značky Waymarked Trails. Počasie: Open-Meteo (DWD ICON, ECMWF, NOAA GFS) a MET Norway. Lavíny: SLP HZS cez EAWS. Výstrahy: hzs.sk. Aplikácia je pomôcka, nie náhrada úsudku: uzávery a značenie v teréne majú vždy prednosť.</section>
+<section class="dim">Trasy: BRouter a OpenStreetMap. Mapy: Freemap Slovakia, GKÚ a NLC, OpenTopoMap, USGS, značky Waymarked Trails. Počasie: Open-Meteo (DWD ICON, ECMWF, NOAA GFS) a MET Norway. Lavíny: SLP HZS cez EAWS. Výstrahy: hzs.sk. Aplikácia je pomôcka, nie náhrada úsudku: uzávery a značenie v teréne majú vždy prednosť.</section>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -173,8 +179,12 @@ $('gf').onsubmit=async e=>{e.preventDefault();$('gb').disabled=true;say('Overuje
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const pad=n=>String(n).padStart(2,'0');
-const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+/* Z = časové pásmo miesta túry; všetky časy sa zobrazujú v ňom */
+let Z='Europe/Bratislava';
+const parts=(d,z=Z)=>Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:z,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(p=>[p.type,p.value]));
+const iso=d=>{const p=parts(d);return p.year+'-'+p.month+'-'+p.day};
+const hm=d=>{const p=parts(d);return p.hour+':'+p.minute};
+const zoned=(day,time)=>{const w=Date.parse(day+'T'+time+':00Z'),off=t=>{const p=parts(new Date(t));return Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`)-t};let t=w-off(w);return new Date(w-off(t))};
 const dur=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+pad(m%60)+' min'};
 const num=(x,d=0)=>x.toLocaleString('sk',{minimumFractionDigits:d,maximumFractionDigits:d});
 const get=async(u,text)=>{const r=await fetch(u,{signal:AbortSignal.timeout?.(30000)});if(!r.ok)throw Error((await r.text()).slice(0,200)||r.status);return text?r.text():r.json()};
@@ -183,17 +193,29 @@ const get=async(u,text)=>{const r=await fetch(u,{signal:AbortSignal.timeout?.(30
 const map=L.map('map').setView([48.95,19.7],8);
 const hd=devicePixelRatio>1?'@2x':'',osm='© prispievatelia OpenStreetMap',fm=', Freemap Slovakia (CC-BY-SA)';
 const marks=()=>L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png',{maxZoom:19,maxNativeZoom:18,attribution:'Waymarked Trails'});
+/* Predvolené krajiny: [názov, [šírka, dĺžka], priblíženie]. Vlastné oblasti sa ukladajú v telefóne. */
+const LAND={sk:['Slovensko',[48.95,19.7],8],cz:['Česko',[49.8,15.5],7],pl:['Poľsko',[49.6,20],8],hu:['Maďarsko',[47.2,19.4],7],at:['Rakúsko',[47.4,13.3],7],si:['Slovinsko',[46.15,14.8],8],it:['Taliansko',[44,11.5],6],ch:['Švajčiarsko',[46.8,8.2],7],de:['Nemecko',[49.5,10.8],6],fr:['Francúzsko',[45.5,5],6],es:['Španielsko',[40.3,-3.7],6],hr:['Chorvátsko',[45,16],7],ro:['Rumunsko',[45.8,25],7],bg:['Bulharsko',[42.5,25],7],no:['Nórsko',[62,9.5],6],us:['USA',[39.5,-106],5],mx:['Mexiko',[19.4,-99],7]};
+/* Mapa Freemap Outdoor pokrýva Európu */
+const EU='ad al at ba be bg ch cz de dk ee es fi fr gb gr hr hu ie it li lt lu lv me mk mt nl no pl pt ro rs se si sk sm xk'.split(' ');
+const TEL={cz:['1210','112'],pl:['985','601100300','112'],at:['140','112'],ch:['1414','112'],no:['113','112'],us:['911'],mx:['911'],ca:['911']};
+for(const c of 'be bg de dk ee es fi fr gr hr hu ie it li lt lu lv mt nl pt ro se si ad sm is gb cy'.split(' '))TEL[c]=['112'];
+const LINKS={mx:[['Predpoveď a výstrahy SMN','https://smn.conagua.gob.mx/'],['Stav sopky Popocatépetl (CENAPRED)','https://www.gob.mx/cenapred']],
+  us:[['Lavínové správy','https://avalanche.org/'],['Výstrahy počasia NWS','https://www.weather.gov/'],['Uzávery v národných parkoch','https://www.nps.gov/']]};
+let RK='sk',cc='sk',mine=[];
+try{const m=JSON.parse(localStorage.getItem('oblasti')||'[]');if(Array.isArray(m))mine=m.filter(a=>a&&typeof a.n==='string'&&Array.isArray(a.v)&&a.v.length===3&&a.v.every(Number.isFinite))}catch{}
+const inEU=()=>{const p=map.getCenter();return p.lat>34.5&&p.lng>-11&&p.lng<45};
+const mapsFor=c=>[...(c==='us'?['usgs']:[]),...(EU.includes(c)&&inEU()?['outdoor']:[]),...(c==='sk'?['oma','foto']:[]),'topo','osm'];
+const land=c=>{try{return LAND[c]?.[0]||new Intl.DisplayNames('sk',{type:'region'}).of(c.toUpperCase())}catch{return''}};
 const BASE={
+  usgs:['Topografická USGS',()=>[L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,attribution:'U.S. Geological Survey'}),marks()]],
   outdoor:['Turistická podrobná (Freemap)',()=>[L.tileLayer('https://outdoor.tiles.freemap.sk/{z}/{x}/{y}'+hd,{maxZoom:19,attribution:osm+fm})]],
   oma:['Turistická klasická (Freemap, podklad ako oma.sk)',()=>[L.tileLayer('https://tile.freemap.sk/T/{z}/{x}/{y}.jpeg',{maxZoom:19,maxNativeZoom:16,attribution:osm+fm})]],
   foto:['Letecká so značkami (ortofoto SR)',()=>[L.tileLayer('https://ofmozaika.tiles.freemap.sk/{z}/{x}/{y}.jpg',{maxZoom:19,attribution:'Ortofotomozaika SR © GKÚ, NLC, Freemap Slovakia'}),marks()]],
   topo:['Topografická (OpenTopoMap)',()=>[L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:19,maxNativeZoom:17,attribution:osm+', SRTM, OpenTopoMap (CC-BY-SA)'}),marks()]],
   osm:['Základná s cestami (OpenStreetMap)',()=>[L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:osm}),marks()]]};
 let layers=[];
-const setBase=k=>{layers.forEach(l=>l.remove());layers=BASE[k][1]();layers.forEach(l=>l.addTo(map));$('base').value=k;try{localStorage.setItem('mapa',k)}catch{}};
-$('base').innerHTML=Object.entries(BASE).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+const setBase=k=>{layers.forEach(l=>l.remove());layers=BASE[k][1]();layers.forEach(l=>l.addTo(map));$('base').value=k;try{localStorage.setItem('mapa-'+cc,k)}catch{}};
 $('base').onchange=e=>setBase(e.target.value);
-{let k;try{k=localStorage.getItem('mapa')}catch{}setBase(Object.hasOwn(BASE,k)?k:'outdoor')}
 let line=null,dot=null,R=null,alt=0,run=0;
 let mode='from';
 const P={from:null,to:null},V=[],pins=[];
@@ -232,8 +254,13 @@ $('gps').onclick=()=>{const no=()=>{$('msg').className='err';$('msg').textConten
   if(!navigator.geolocation)return no();navigator.geolocation.getCurrentPosition(g=>{const c=[g.coords.longitude,g.coords.latitude];map.setView([c[1],c[0]],14);setPoint(mode||'from',c)},no,{enableHighAccuracy:true,timeout:15000})};
 
 /* ---------- našepkávač miest ---------- */
-const KIND={peak:'vrchol',saddle:'sedlo',alpine_hut:'chata',wilderness_hut:'útulňa',guidepost:'rázcestník',lake:'pleso, jazero',village:'obec',town:'mesto',city:'mesto',hamlet:'osada',station:'stanica',stop:'zastávka',bus_stop:'zastávka',parking:'parkovisko',restaurant:'reštaurácia',waterfall:'vodopád',castle:'hrad'};
-const search=async q=>(await get('https://photon.komoot.io/api/?limit=7&lat=48.95&lon=19.7&bbox=16.8,47.7,22.6,49.7&q='+encodeURIComponent(q))).features.filter(f=>f.properties.name).map(f=>({n:f.properties.name,c:f.geometry.coordinates,d:[KIND[f.properties.osm_value],f.properties.city||f.properties.county].filter(Boolean).join(', ')}));
+const KIND={peak:'vrchol',saddle:'sedlo',alpine_hut:'chata',wilderness_hut:'útulňa',guidepost:'rázcestník',volcano:'sopka',lake:'pleso, jazero',village:'obec',town:'mesto',city:'mesto',hamlet:'osada',station:'stanica',stop:'zastávka',bus_stop:'zastávka',parking:'parkovisko',restaurant:'reštaurácia',waterfall:'vodopád',castle:'hrad'};
+const photon=async(q,x)=>(await get('https://photon.komoot.io/api/?limit=7'+x+'&q='+encodeURIComponent(q))).features.filter(f=>f.properties.name);
+/* najprv okolie toho, čo je na mape, potom celý svet */
+const search=async q=>{const b=map.getBounds(),la=(b.getNorth()+b.getSouth())/2,lo=(b.getWest()+b.getEast())/2,h=Math.min(12,Math.max(2,(b.getNorth()-b.getSouth())*.6)),w=Math.min(18,Math.max(3.2,(b.getEast()-b.getWest())*.6)),cl=(x,m)=>Math.max(-m,Math.min(m,x)).toFixed(2);
+  const at=`&lat=${cl(la,85)}&lon=${cl(lo,180)}`+(cc==='sk'?'':'&osm_tag=!highway'),box=`&bbox=${cl(lo-w,180)},${cl(la-h,85)},${cl(lo+w,180)},${cl(la+h,85)}`;
+  let f=await photon(q,at+box);if(f.length<3){const k=new Set(f.map(x=>x.properties.osm_id));f=f.concat((await photon(q,at)).filter(x=>!k.has(x.properties.osm_id))).slice(0,7)}
+  return f.map(f=>({n:f.properties.name,c:f.geometry.coordinates,d:[KIND[f.properties.osm_value],f.properties.city||f.properties.county||f.properties.state,(f.properties.countrycode||'').toLowerCase()!==cc?land(f.properties.countrycode||''):''].filter(Boolean).join(', ')}))};
 for(const id of ['from','via','to']){
   const box=$(id).parentNode.querySelector('.sug');let t,k=0;
   $(id).addEventListener('input',()=>{if(id!=='via'&&P[id]){P[id]=null;const v=$(id).value;show();$(id).value=v}clearTimeout(t);const q=$(id).value.trim(),my=++k;box.hidden=true;if(q.length<3)return;
@@ -245,9 +272,7 @@ for(const id of ['from','via','to']){
 }
 
 /* ---------- dátum ---------- */
-const now=new Date(),max=new Date();max.setDate(max.getDate()+6);
-const start=new Date();if(start.getHours()>=9)start.setDate(start.getDate()+1);
-$('day').min=iso(now);$('day').max=iso(max);$('day').value=iso(start);
+const dates=()=>{const n=Date.now(),D=864e5;$('day').min=iso(new Date(n));$('day').max=iso(new Date(n+6*D));$('day').value=iso(new Date(+parts(new Date(n)).hour>=9?n+D:n))};
 
 /* ---------- trasa ---------- */
 const dist=(a,b)=>{const r=Math.PI/180,x=(b[0]-a[0])*r*Math.cos((a[1]+b[1])/2*r),y=(b[1]-a[1])*r;return Math.hypot(x,y)*6371000};
@@ -274,9 +299,11 @@ async function plan(){
     let g;try{g=await get('https://brouter.de/brouter?lonlats='+pts.map(p=>p.c[0].toFixed(5)+','+p.c[1].toFixed(5)).join('%7C')+'&profile=hiking-mountain&format=geojson&alternativeidx='+alt+($('stick').checked?'&profile:hiking_routes_preference=2.0':''))}
     catch(e){throw Error(/not mapped|no track|target island/i.test(e.message)?'Medzi týmito bodmi sa nedá nájsť pešia trasa. Vyber bod bližšie k chodníku.':'Server s trasami teraz neodpovedá. Skús to o chvíľu znova.')}
     if(my!==run)return;
-    R=parse(g);R.name=pts.map(p=>p.n).join(' – ');R.t0=new Date($('day').value+'T'+$('time').value);R.h=walk(R,+$('pace').value);R.t1=new Date(+R.t0+R.h*36e5);R.w=[];
+    R=parse(g);R.name=pts.map(p=>p.n).join(' – ');
+    await where(P.from.c);if(my!==run)return;
+    R.air=pts.slice(1).reduce((q,p,i)=>q+dist(pts[i].c,p.c)/1000,0);R.t0=zoned($('day').value,$('time').value);R.h=walk(R,+$('pace').value);R.t1=new Date(+R.t0+R.h*36e5);R.w=[];
     draw();msg.textContent=alt?'Zobrazená je alternatíva č. '+alt+'.':'';
-    weather(my);avalanche(my);news(my);
+    weather(my);if(cc==='sk'){avalanche(my);news(my)}
   }catch(e){if(my===run){msg.className='err';msg.textContent=e.message}}
   finally{if(my===run)$('go').disabled=false}
 }
@@ -288,9 +315,13 @@ function draw(){
   line=L.polyline(R.c.map(p=>[p[1],p[0]]),{color:'#d4007a',weight:13,opacity:.42}).addTo(map);if(!mode)map.fitBounds(line.getBounds(),{padding:[24,24]});
   $('mini').textContent=num(R.len,1)+' km, '+dur(R.h)+', +'+num(R.up)+' m';$('mini').hidden=false;
   $('nums').innerHTML=[[num(R.len,1)+' km','dĺžka'],[dur(R.h),'čas bez prestávok, koniec '+hm(R.t1)],['+'+num(R.up)+' m','stúpanie, klesanie '+num(R.down)+' m'],[num(R.c[R.hi][2])+' m','najvyššie miesto']].map(x=>`<div><b>${x[0]}</b><span class="dim">${x[1]}</span></div>`).join('');
-  const m=R.t0.getMonth()+1,tatry=R.c.some(p=>p[0]>19.55&&p[0]<20.45&&p[1]>49.12&&p[1]<49.32);
+  const m=+parts(R.t0).month,tatry=R.c.some(p=>p[0]>19.55&&p[0]<20.45&&p[1]>49.12&&p[1]<49.32);
   if(tatry&&(m>=11||m<=5))R.w.push('V TANAP-e platí od 1. novembra do 31. mája sezónna uzávera vysokohorských chodníkov. Aplikácia uzavreté úseky nepozná, over ich v <a href="https://hzs.sk/category/podmienky-a-vystrahy/" target="_blank" rel="noopener">oznamoch HZS</a> alebo na webe Správy TANAP-u.');
-  if(R.marked!==null&&R.marked<.85)R.w.push('Po značenom chodníku vedie len asi '+Math.round(R.marked*100)+' % trasy. '+($('stick').checked?'Lepšiu cestu po značkách sa medzi týmito bodmi nepodarilo nájsť, skús pridať bod Cez.':'Zapni „Držať sa značiek“, ak chceš ísť viac po nich.')+' V národnom parku choď iba po značených.');
+  if(R.c.some(p=>dist(p,[-98.6278,19.0225])<12000))R.w.push('<b>Trasa vedie do 12 km uzavretej zóny okolo krátera Popocatépetlu.</b> Nechoď tam. Over si <a href="https://www.gob.mx/cenapred" target="_blank" rel="noopener">aktuálny stav sopky</a>.');
+  if(R.c[R.hi][2]>=2500)R.w.push('Najvyššie miesto je '+num(R.c[R.hi][2])+' m. Hrozí výšková choroba: treba sa postupne aklimatizovať a skutočný čas bude dlhší než odhad.');
+  if(R.len>5&&R.len>3*R.air)R.w.push('Trasa je veľká obchádzka oproti vzdušnej čiare. Priamy chodník môže byť príliš náročný (T4 a viac) alebo v mape chýba.');
+  if(cc!=='sk'){if(R.marked!==null&&R.marked<.85)R.w.push('Na mape je ako značená trasa vedených len asi '+Math.round(R.marked*100)+' %. Mimo Slovenska to nemusí znamenať, že chodník v teréne nie je.')}
+  else if(R.marked!==null&&R.marked<.85)R.w.push('Po značenom chodníku vedie len asi '+Math.round(R.marked*100)+' % trasy. '+($('stick').checked?'Lepšiu cestu po značkách sa medzi týmito bodmi nepodarilo nájsť, skús pridať bod Cez.':'Zapni „Držať sa značiek“, ak chceš ísť viac po nich.')+' V národnom parku choď iba po značených.');
   if(R.sac>=4)R.w.push('Trasa obsahuje náročný vysokohorský úsek (T'+R.sac+' zo 6).');
   warn();profile();
 }
@@ -320,8 +351,8 @@ async function weather(my){
   const el=$('wx'),[lo,la,h]=R.c[R.hi],a=Math.floor(R.t0/36e5)*3600,b=Math.max(a+3600,Math.ceil(R.t1/36e5)*3600);
   el.innerHTML='<p>Načítavam predpovede…</p>';
   const M={icon_seamless:'ICON',ecmwf_ifs025:'ECMWF',gfs_seamless:'GFS'},V='temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m';
-  const day=t=>new Date(t*1000).toISOString().slice(0,10);
-  const om=get(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(4)}&longitude=${lo.toFixed(4)}&elevation=${Math.round(h)}&hourly=${V}&daily=sunset&models=${Object.keys(M)}&timeformat=unixtime&timezone=GMT&start_date=${day(a)}&end_date=${day(b)}`);
+  const day=t=>iso(new Date(t*1000));
+  const om=get(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(4)}&longitude=${lo.toFixed(4)}&elevation=${Math.round(h)}&hourly=${V}&daily=sunset&models=${Object.keys(M)}&timeformat=unixtime&timezone=${encodeURIComponent(Z)}&start_date=${day(a)}&end_date=${day(b)}`);
   const mn=get(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${la.toFixed(4)}&lon=${lo.toFixed(4)}&altitude=${Math.round(h)}`);
   const [o,n]=await Promise.allSettled([om,mn]);if(my!==run)return;
   const S=[],ok=v=>v.filter(x=>typeof x==='number');
@@ -333,7 +364,7 @@ async function weather(my){
   if(n.status==='fulfilled'){const T=n.value.properties.timeseries.map(x=>({t:Date.parse(x.time)/1000,d:x.data})),I=T.filter(x=>x.t>=a&&x.t<=b),K=T.filter(x=>x.t>=a&&x.t<b);
     const hourly=K.length&&K.every(x=>x.d.next_1_hours);
     if(I.length)add('MET Norway',I.map(x=>x.d.instant.details.air_temperature),hourly?K.map(x=>x.d.next_1_hours.details.precipitation_amount):[],I.map(x=>x.d.instant.details.wind_speed*3.6),[])}
-  if(!S.length){el.innerHTML='<p>Predpoveď sa nepodarilo načítať. Pozri <a href="https://www.shmu.sk" target="_blank" rel="noopener">shmu.sk</a>.</p>';warn();return}
+  if(!S.length){el.innerHTML='<p>Predpoveď sa nepodarilo načítať. Skontroluj ju pred túrou inde.</p>';warn();return}
   const mm=k=>{const v=ok(S.map(s=>s[k]));return v.length?[Math.min(...v),Math.max(...v)]:null};
   const T=mm('lo'),G=mm('g'),Rr=mm('r'),Wd=mm('w');
   const chill=(t,v)=>t<=10&&v>4.8?13.12+.6215*t-11.37*v**.16+.3965*t*v**.16:t;
@@ -343,7 +374,7 @@ async function weather(my){
   if(feel<=-15)R.w.push('Pocitová teplota môže klesnúť na '+num(feel)+' °C.');
   if(Rr&&Rr[1]>=10)R.w.push('Počas túry môže spadnúť až '+num(Rr[1])+' mm zrážok.');
   const row=(l,f)=>`<tr><td>${l}</td>${S.map(s=>`<td>${f(s)}</td>`).join('')}</tr>`,q=(v,d=0)=>v===null?'–':num(v,d);
-  el.innerHTML=`<p>${num(h)} m n. m., ${R.t0.toLocaleDateString('sk',{weekday:'long',day:'numeric',month:'numeric'})} ${hm(R.t0)} až ${hm(R.t1)}. ${S.length<2?'Dostupný je len jeden zdroj.':diff?'<b>Zdroje sa výrazne líšia</b>, počítaj s horšou verziou.':'Zdroje sa zhruba zhodujú.'} Pocitovo najmenej ${num(feel)} °C.</p>
+  el.innerHTML=`<p>${num(h)} m n. m., ${R.t0.toLocaleDateString('sk',{timeZone:Z,weekday:'long',day:'numeric',month:'numeric'})} ${hm(R.t0)} až ${hm(R.t1)}${cc==='sk'?'':' miestneho času'}. ${S.length<2?'Dostupný je len jeden zdroj.':diff?'<b>Zdroje sa výrazne líšia</b>, počítaj s horšou verziou.':'Zdroje sa zhruba zhodujú.'} Pocitovo najmenej ${num(feel)} °C.</p>
   <div class="scroll"><table><thead><tr><th></th>${S.map(s=>`<th>${s.n}</th>`).join('')}</tr></thead><tbody>
   ${row('Teplota °C',s=>num(s.lo)===num(s.hi)?num(s.lo):num(s.lo)+' až '+num(s.hi))}${row('Zrážky mm',s=>q(s.r,1))}${row('Vietor km/h',s=>q(s.w))}${row('Nárazy km/h',s=>q(s.g))}</tbody></table></div>`;
   warn();
@@ -393,7 +424,40 @@ $('gpx').onclick=$('gex').onclick=async()=>{
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
-show();
+/* krajina a časové pásmo podľa miesta: určujú mapy, tiesňové číslo a miestny čas */
+const country=async c=>{try{const j=await get(`https://photon.komoot.io/reverse?lat=${c[1]}&lon=${c[0]}&radius=30&limit=1`);return(j.features[0]?.properties.countrycode||'').toLowerCase()}catch{return''}};
+const zone=async c=>{try{return(await get(`https://api.open-meteo.com/v1/forecast?latitude=${c[1].toFixed(3)}&longitude=${c[0].toFixed(3)}&current=temperature_2m&timezone=auto&forecast_days=1`)).timezone||''}catch{return''}};
+async function where(c){const me=run,[k,z]=await Promise.all([country(c),zone(c)]);if(me!==run)return;if(k&&k!==cc)setCountry(k);if(z)Z=z}
+function setCountry(k){
+  cc=k;const m=mapsFor(k);let b;try{b=localStorage.getItem('mapa-'+k)}catch{}
+  const keep=$('base').value;$('base').innerHTML=m.map(x=>`<option value="${x}">${BASE[x][0]}</option>`).join('');setBase(m.includes(b)?b:m.includes(keep)&&keep!=='osm'?keep:m[0]);
+  $('hzs').hidden=k!=='sk';$('abroad').hidden=k==='sk';
+  $('abroad').querySelector('h2').textContent='Bezpečnosť'+(land(k)?': '+land(k):'');
+  $('al').innerHTML=[...(LINKS[k]||[]),...(EU.includes(k)?[['Lavínové služby v Európe (EAWS)','https://www.avalanches.org/']]:[])].map(l=>`<li><a href="${l[1]}" target="_blank" rel="noopener">${l[0]}</a></li>`).join('');
+  $('at2').innerHTML=TEL[k]?TEL[k].map(t=>`<a href="tel:${t}">${t}</a>`).join(''):'Číslo pre túto krajinu aplikácia nepozná. Zisti si ho pred túrou a ulož do telefónu.';
+}
+const list=()=>{$('reg').innerHTML=(mine.length?'<optgroup label="Moje oblasti">'+mine.map((a,i)=>`<option value="m${i}">${esc(a.n)}</option>`).join('')+'</optgroup>':'')+'<optgroup label="Krajiny">'+Object.entries(LAND).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</optgroup><option value="+">+ Pridať inú oblasť…</option>'};
+const save=()=>{try{localStorage.setItem('oblasti',JSON.stringify(mine))}catch{}};
+async function setRegion(k){
+  const a=k[0]==='m'&&mine[+k.slice(1)]?mine[+k.slice(1)]:null;if(!a&&!Object.hasOwn(LAND,k))k='sk';
+  RK=k;$('reg').value=k;$('area').hidden=true;$('adel').hidden=!a;try{localStorage.setItem('oblast',k)}catch{}
+  $('clr').click();const v=a?a.v:[...LAND[k][1],LAND[k][2]];map.setView([v[0],v[1]],v[2]);
+  setCountry(a?(/^[a-z]{2}$/.test(a.cc)?a.cc:''):k);$('from').placeholder=k==='sk'?'napr. Štrbské Pleso':'názov miesta alebo ťuknutie do mapy';$('to').placeholder=k==='sk'?'napr. Popradské pleso':'chata, vrchol, jazero';
+  if(k==='sk'){Z='Europe/Bratislava';dates()}else{dates();const me=run,z=await zone([v[1],v[0]]);if(z&&me===run&&RK===k){Z=z;dates()}}
+}
+const addArea=(n,v,c)=>{mine.push({n:n.slice(0,60),v,cc:c});save();list();$('aq').value='';setRegion('m'+(mine.length-1))};
+$('reg').onchange=e=>{if(e.target.value==='+'){$('reg').value=RK;$('area').hidden=false;$('aq').focus()}else setRegion(e.target.value)};
+$('adel').onclick=()=>{mine.splice(+RK.slice(1),1);save();list();setRegion('sk')};
+$('ahere').onclick=async()=>{const b=map.getCenter(),v=[+b.lat.toFixed(4),+b.lng.toFixed(4),map.getZoom()],c=await country([v[1],v[0]]);addArea($('aq').value.trim()||[land(c),num(v[0],1)+' / '+num(v[1],1)].filter(Boolean).join(' '),v,c)};
+{let t,k=0;const box=$('as');
+$('aq').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
+$('aq').oninput=()=>{clearTimeout(t);const q=$('aq').value.trim(),my=++k;box.hidden=true;if(q.length<3)return;
+  t=setTimeout(async()=>{try{const seen=new Set(),f=(await photon(q,'&osm_tag=place&osm_tag=boundary&osm_tag=natural&osm_tag=leisure:nature_reserve')).filter(x=>!seen.has(x.properties.osm_id)&&seen.add(x.properties.osm_id));if(my!==k)return;
+    box.innerHTML=f.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.properties.name)}<small>${esc([x.properties.state,land(x.properties.countrycode||'')].filter(Boolean).join(', '))}</small></button>`).join('')||'<button type="button">Nič sa nenašlo</button>';box.hidden=false;
+    box.onclick=e=>{const x=f[e.target.closest('button')?.dataset.i];box.hidden=true;if(!x)return;k++;const c=x.geometry.coordinates,q=x.properties.extent;
+      const z=q?Math.max(4,Math.min(13,Math.round(Math.log2(360/Math.max(Math.abs(q[2]-q[0]),Math.abs(q[1]-q[3]),.02))+.3))):12;
+      addArea(x.properties.name,q?[(q[1]+q[3])/2,(q[0]+q[2])/2,z]:[c[1],c[0],z],(x.properties.countrycode||'').toLowerCase())}}catch{}},350)}}
+list();{let k;try{k=localStorage.getItem('oblast')}catch{}setRegion(k||'sk')}
 }
 </script>
 </body>
