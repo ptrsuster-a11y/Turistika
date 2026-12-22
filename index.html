@@ -214,11 +214,8 @@ function show(){
 const auto=()=>{if(P.from&&P.to){alt=0;plan()}};
 document.querySelector('.pick').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(m){mode=mode===m?null:m;show()}};
 const next=()=>{if(mode!=='via')mode=!P.from?'from':!P.to?'to':null};
-/* nový bod Cez ide tam, kde najmenej predĺži trasu; na koniec, ak iné miesto výrazne nepomôže */
-const addVia=p=>{const q=[P.from,...V,P.to],d=(a,b)=>a&&b?dist(a.c,b.c):0,cost=i=>d(q[i],p)+d(p,q[i+1])-d(q[i],q[i+1]),n=V.length;let at=n;
-  for(let i=P.from?0:1;i<n;i++)if(cost(i)<cost(at)*(at===n?.75:1))at=i;V.splice(at,0,p)};
 async function setPoint(id,c){
-  const p={n:nice(c),c};if(id==='via')addVia(p);else P[id]=p;next();show();
+  const p={n:nice(c),c};if(id==='via')V.push(p);else P[id]=p;next();show();
   const n=await label(c);if(p.n!==n){p.n=n;show()}auto();
 }
 map.on('click',e=>{
@@ -242,7 +239,7 @@ for(const id of ['from','via','to']){
   $(id).addEventListener('input',()=>{if(id!=='via'&&P[id]){P[id]=null;const v=$(id).value;show();$(id).value=v}clearTimeout(t);const q=$(id).value.trim(),my=++k;box.hidden=true;if(q.length<3)return;
     t=setTimeout(async()=>{try{const r=await search(q);if(my!==k)return;
       box.innerHTML=r.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.n)}<small>${esc(x.d)}</small></button>`).join('')||'<button type="button">Nič sa nenašlo</button>';box.hidden=false;
-      box.onclick=e=>{const b=e.target.closest('button');box.hidden=true;const x=r[b?.dataset.i];if(x){k++;if(id==='via'){addVia(x);$('via').value=''}else P[id]=x;next();show();map.setView([x.c[1],x.c[0]],14);auto()}};
+      box.onclick=e=>{const b=e.target.closest('button');box.hidden=true;const x=r[b?.dataset.i];if(x){k++;if(id==='via'){V.push(x);$('via').value=''}else P[id]=x;next();show();map.setView([x.c[1],x.c[0]],14);auto()}};
     }catch{}},350)});
   $(id).addEventListener('blur',()=>setTimeout(()=>{if(!box.contains(document.activeElement))box.hidden=true},250));
 }
@@ -271,7 +268,7 @@ $('alt').onclick=()=>{alt=(alt+1)%4;plan()};
 async function plan(){
   const my=++run,msg=$('msg');msg.className='';msg.textContent='Hľadám trasu…';$('go').disabled=true;
   try{
-    for(const id of ['from','via','to'])if($(id).value.trim()&&!P[id]){const r=await search($(id).value.trim());if(!r[0])throw Error('Miesto „'+$(id).value+'“ som nenašiel. Skús iný názov.');if(id==='via'){addVia(r[0]);$('via').value=''}else P[id]=r[0]}
+    for(const id of ['from','via','to'])if($(id).value.trim()&&!P[id]){const r=await search($(id).value.trim());if(!r[0])throw Error('Miesto „'+$(id).value+'“ som nenašiel. Skús iný názov.');if(id==='via'){V.push(r[0]);$('via').value=''}else P[id]=r[0]}
     next();show();
     const pts=[P.from,...V,P.to];if($('back').checked)pts.push(P.from);
     let g;try{g=await get('https://brouter.de/brouter?lonlats='+pts.map(p=>p.c[0].toFixed(5)+','+p.c[1].toFixed(5)).join('%7C')+'&profile=hiking-mountain&format=geojson&alternativeidx='+alt+($('stick').checked?'&profile:hiking_routes_preference=2.0':''))}
