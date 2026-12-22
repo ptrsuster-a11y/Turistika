@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zmena hesla</title><meta name="robots" content="noindex"><link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6c700;color:#17150f;font:16px/1.5 Overpass,system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:24px 16px 48px}h1{font-size:32px;line-height:1.1;margin:0 0 12px}h2{font-size:22px;margin:28px 0 8px}
+label{font-weight:600}input,button,a.b{font:inherit;width:100%;min-height:50px;border:2px solid #17150f;border-radius:4px;padding:8px 14px;margin-top:8px}
+input{background:#fff;color:#17150f}button,a.b{display:flex;align-items:center;justify-content:center;background:none;color:#17150f;font-weight:600;cursor:pointer;text-decoration:none}
+.m{background:#17150f;color:#fff;font-weight:800}button:disabled{opacity:.5}:focus-visible{outline:3px solid #1c62c4;outline-offset:2px}[hidden]{display:none!important}#msg{font-weight:600;min-height:1.5em;margin-top:10px}
+</style></head><body><main>
+<h1>Zmena hesla</h1>
+<p>Heslo platí pre všetkých. Po zmene sa staré prestane používať a nové musíš ľuďom znova poslať.</p>
+<form id="f"><label for="p">Nové heslo (aspoň 8 znakov)</label><input id="p" type="text" minlength="8" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+<button type="button" id="r">Navrhnúť heslo</button><p style="margin:18px 0 0"><label for="m">E-mail pre žiadosti o heslo (nepovinné)</label><input id="m" type="email" autocomplete="email"></p><p style="margin:6px 0 10px">Adresa bude na zamknutej obrazovke verejne viditeľná.</p><button class="m" id="s">Vytvoriť súbor heslo.json</button></form><div id="msg" role="status"></div>
+<section id="n" hidden><h2>1. Nahraj súbor na GitHub</h2><p>Vyber stiahnutý heslo.json a potvrď Commit changes. Ak sa volá heslo (1).json, najprv ho premenuj na heslo.json.</p><a class="b" id="g" target="_blank" rel="noopener">Otvoriť GitHub</a>
+<h2>2. Pošli heslo</h2><p>Počkaj pár minút, kým sa zmena prejaví. Heslo si niekde zapíš, zo súboru sa späť zistiť nedá.</p><button id="i">Poslať odkaz a heslo</button></section>
+<script>
+{
+const $=i=>document.getElementById(i),E=t=>new TextEncoder().encode(t),hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+let pw='';fetch('heslo.json?t='+Date.now(),{cache:'no-store'}).then(q=>q.json()).then(c=>{if(c.mail&&!$('m').value)$('m').value=c.mail}).catch(()=>{});const home=new URL('./',location.href).href;
+const u=location.hostname.split('.')[0],repo=location.pathname.split('/').filter(x=>x&&!x.endsWith('.html'))[0]||location.hostname;
+$('g').href=location.hostname.endsWith('.github.io')?`https://github.com/${u}/${repo}/upload/main`:'https://github.com';
+$('r').onclick=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',o=[];while(o.length<12){const x=crypto.getRandomValues(new Uint8Array(1))[0];if(x<248)o.push(a[x%31])}$('p').value=o.join('').replace(/(.{4})(?=.)/g,'$1-')};
+$('m').oninput=$('p').oninput=()=>{$('n').hidden=true;$('msg').textContent=''};
+$('f').onsubmit=async e=>{e.preventDefault();pw=$('p').value.trim().normalize('NFC');if(pw.length<8){$('msg').textContent='Heslo musí mať aspoň 8 znakov.';return}
+  $('s').disabled=true;$('msg').textContent='Pripravujem…';
+  try{const sol=hex(crypto.getRandomValues(new Uint8Array(16))),kola=600000;
+  const k=hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:E(sol),iterations:kola},await crypto.subtle.importKey('raw',E(pw),'PBKDF2',false,['deriveBits']),256));
+  const odtlacok=hex(await crypto.subtle.digest('SHA-256',E(k))),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({sol,kola,odtlacok,mail:$('m').value.trim()},null,1)+'\n'],{type:'application/json'}));a.download='heslo.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  $('msg').textContent='Súbor heslo.json je stiahnutý.';$('n').hidden=false}catch{$('msg').textContent='Súbor sa nepodarilo vytvoriť. Otvor túto stránku cez https odkaz.'}
+  $('s').disabled=false};
+$('i').onclick=async()=>{const text='Turistický plánovač: '+home+'\nHeslo: '+pw;try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$('i').textContent='Skopírované'}}catch{}};
+}
+</script></main></body></html>

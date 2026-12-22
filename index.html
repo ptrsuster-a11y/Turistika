@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sk">
+<html lang="sk" class="locked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -87,6 +87,39 @@ ol{padding-left:22px}
 </style>
 </head>
 <body>
+<style>
+#gate{position:fixed;inset:0;z-index:5000;background:#f6c700;color:#17150f;display:grid;place-items:center;padding:24px;overflow:auto}
+#gate form{display:block;width:100%;max-width:360px}
+#gate h1{font-size:32px;margin-bottom:18px;display:flex;gap:12px;align-items:center}
+#gate .go{width:100%;margin-top:12px}
+#ask .b{width:100%;justify-content:center;border-color:#17150f}#at{margin-top:8px;overflow-wrap:anywhere;user-select:all}
+#gm{min-height:1.5em;margin-top:12px;font-weight:600}
+.locked,.locked body{overflow:hidden}
+.locked body>:not(#gate){visibility:hidden}
+html:not(.locked) #gate{display:none}
+</style>
+<div id="gate"><form id="gf"><h1><span class="mark" aria-hidden="true"></span>Turistický plánovač</h1>
+<label for="pw">Heslo</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" required>
+<label class="chk"><input id="eye" type="checkbox">Ukázať heslo</label>
+<button class="go" id="gb">Otvoriť</button><div id="gm" role="status"></div><div id="ask" hidden><p>Nemáš heslo? Napíš správcovi, pošle ti ho e-mailom.</p><a class="b" id="am">Požiadať o heslo</a><p id="at"></p></div></form></div>
+<script>
+/* Zámok: heslo.json obsahuje iba soľ a kontrolný odtlačok, nie samotné heslo. Mení sa cez heslo.html. */
+{
+const $=i=>document.getElementById(i),say=t=>{$('gm').textContent=t},hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const sha=async t=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)));
+const derive=async(p,c)=>hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(c.sol),iterations:c.kola},await crypto.subtle.importKey('raw',new TextEncoder().encode(p.trim().normalize('NFC')),'PBKDF2',false,['deriveBits']),256));
+const load=async()=>{const q=await fetch('heslo.json?t='+Date.now(),{cache:'no-store'});if(q.status===404)return{};if(!q.ok)throw 0;const c=await q.json();
+  if(/^[^\s@?&<>"]+@[^\s@?&<>"]+\.[^\s@?&<>"]+$/.test(c.mail||'')){$('at').textContent=c.mail;$('am').href='mailto:'+encodeURIComponent(c.mail).replace('%40','@')+'?subject='+encodeURIComponent('Žiadosť o heslo – Turistický plánovač')+'&body='+encodeURIComponent('Dobrý deň,\r\n\r\nprosím o heslo do aplikácie Turistický plánovač.\r\n\r\nMoje meno: ');$('ask').hidden=false}
+  return c};
+const open=()=>{document.documentElement.classList.remove('locked');$('pw').value='';dispatchEvent(new Event('resize'))};
+const unset='Heslo ešte nie je nastavené. Správca ho nastaví na stránke heslo.html.',off='Heslo sa nepodarilo overiť. Skontroluj internet a skús to znova.';
+$('eye').onchange=e=>{$('pw').type=e.target.checked?'text':'password'};
+(async()=>{try{const c=await load();if(!c.odtlacok)return say(unset);let k;try{k=localStorage.getItem('kluc')}catch{}if(!k)return;if(await sha(k)===c.odtlacok)open();else say('Heslo sa zmenilo. Vypýtaj si nové od správcu.')}catch{say(off)}})();
+$('gf').onsubmit=async e=>{e.preventDefault();$('gb').disabled=true;say('Overujem…');
+  try{const c=await load();if(!c.odtlacok)say(unset);else{const k=await derive($('pw').value,c);if(await sha(k)===c.odtlacok){try{localStorage.setItem('kluc',k)}catch{}say('');open()}else say('Nesprávne heslo.')}}catch{say(off)}
+  $('gb').disabled=false};
+}
+</script>
 <header><div class="wrap">
 <h1><span class="mark" aria-hidden="true"></span>Turistický plánovač</h1>
 </div>
