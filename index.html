@@ -32,6 +32,12 @@ header{background:var(--sign);color:#17150f;padding:14px 0 20px}
 .pick button[aria-pressed=true]{background:#17150f;color:#fff}
 .pick i{font-style:normal;font-weight:800;font-size:15px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff}
 #area{margin-top:12px;padding:12px;border:2px solid #17150f;border-radius:4px}#area .b{margin-top:10px;border-color:#17150f}#adel{margin-top:10px;border-color:#17150f}
+#myr{border:2px solid #17150f;border-radius:4px;padding:0 12px;margin:12px 0}
+#mys{justify-content:space-between}#mys::after{content:'▾'}#myr[open] #mys::after{content:'▴'}
+#myl{padding-bottom:10px}#myl .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:6px}
+#myl button{min-height:48px;border:2px solid #17150f;border-radius:4px;background:#fff;color:#17150f;padding:6px 12px;text-align:left;cursor:pointer;overflow-wrap:anywhere;font-weight:600}
+#myl small{display:block;font-weight:400;color:#5f5a4b}#myl [aria-current]{background:#17150f;color:#fff}#myl [aria-current] small{color:#ddd}
+#sf{display:block;margin-top:22px}#sf input{border-color:var(--ink)}#sm{margin-top:8px;min-height:1.5em}
 .tools{margin:12px 0}.tools .b{border-color:#17150f}
 .pin{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #0009;color:#fff;font:800 16px Overpass,sans-serif}
 .pk{display:grid;gap:6px;width:170px}.pk button{min-height:44px;border:0;border-radius:4px;background:#17150f;color:#fff;font:600 16px Overpass,sans-serif}
@@ -136,7 +142,8 @@ $('gf').onsubmit=async e=>{e.preventDefault();$('gb').disabled=true;say('Overuje
   <div class="f"><label for="aq">Krajina, pohorie, park alebo mesto</label><input id="aq" placeholder="napr. Dolomity, Patagónia, Madeira"><div class="sug" id="as" hidden></div></div>
   <button type="button" class="b" id="ahere">Uložiť to, čo je teraz na mape</button></div>
 <button type="button" class="b" id="adel" hidden>Odstrániť túto oblasť zo zoznamu</button>
-<div class="btns tools"><button type="button" class="b" id="gps">Moja poloha</button><button type="button" class="b" id="clr">Vymazať body</button></div>
+<div class="btns tools"><button type="button" class="b" id="gps">Moja poloha</button><button type="button" class="b" id="clr">Vymazať body</button><button type="button" class="b" id="imp">Načítať GPX</button><input type="file" id="gf2" hidden aria-label="Súbor GPX"></div>
+<details id="myr"><summary id="mys">Moje trasy</summary><div id="myl"></div></details>
 <form id="form" autocomplete="off">
   <div class="f"><label for="from">Odkiaľ</label><input id="from" placeholder="napr. Štrbské Pleso" required><div class="sug" hidden></div></div>
   <div class="f"><label for="via">Cez (nepovinné)</label><input id="via" placeholder="chata, sedlo, vrchol"><div class="sug" hidden></div><div id="chips"></div></div>
@@ -158,6 +165,8 @@ $('gf').onsubmit=async e=>{e.preventDefault();$('gb').disabled=true;say('Overuje
   <svg id="prof" role="img" aria-label="Výškový profil trasy"></svg>
   <div class="dim" id="ptxt">Prejdi prstom po profile a miesto sa ukáže na mape.</div>
   <div class="btns"><button class="b main" id="gpx">Stiahnuť do Garminu (GPX)</button><button class="b" id="alt">Ukázať inú trasu</button></div>
+  <form id="sf" autocomplete="off"><label for="sn">Názov trasy</label><input id="sn" maxlength="80" required>
+  <div class="btns"><button class="b" id="sb">Uložiť trasu</button><button type="button" class="b" id="sc" hidden>Uložiť ako novú</button></div><div id="sm" class="dim" role="status"></div></form>
   <h3 style="margin:22px 0 0">Otvoriť trasu inde</h3>
   <div class="btns"><a class="b" id="goog" target="_blank" rel="noopener">Google Maps</a><button class="b" id="gex">Garmin Explore (GPX)</button><a class="b" href="https://www.oma.sk/" target="_blank" rel="noopener">oma.sk</a></div>
   <p class="dim" style="margin-top:8px">Google si medzi tvojimi bodmi vypočíta vlastnú trasu, ktorá nemusí viesť po značke. Do Garmin Explore sa prenesie presne táto. Na oma.sk sa otvorí len úvodná stránka.</p>
@@ -230,7 +239,7 @@ function show(){
   const put=(p,t,col)=>{if(!p)return;const m=L.marker([p.c[1],p.c[0]],{draggable:true,autoPan:true,icon:L.divIcon({className:'',html:`<div class="pin" style="background:${col}">${t}</div>`,iconSize:[34,34],iconAnchor:[17,17]})}).addTo(map);
     m.on('dragend',async()=>{const q=m.getLatLng();p.c=[q.lng,q.lat];p.n=nice(p.c);p.n=await label(p.c);show();auto()});pins.push(m)};
   put(P.from,'A','#1b7a35');V.forEach((v,i)=>put(v,i+1,'#1c62c4'));put(P.to,'B','#c8161d');
-  $('tip').textContent=mode==='from'?'Ťukni do mapy na miesto štartu.':mode==='to'?'Ťukni do mapy na cieľ.':mode==='via'?'Ťukni na každé miesto, cez ktoré chceš ísť. Skončíš ťuknutím na Cez.':'Bod posunieš prstom. Ďalší pridáš výberom Štart, Cez alebo Cieľ.';
+  $('tip').textContent=R?.file&&!mode?'Zobrazená je načítaná GPX trasa.':mode==='from'?'Ťukni do mapy na miesto štartu.':mode==='to'?'Ťukni do mapy na cieľ.':mode==='via'?'Ťukni na každé miesto, cez ktoré chceš ísť. Skončíš ťuknutím na Cez.':'Bod posunieš prstom. Ďalší pridáš výberom Štart, Cez alebo Cieľ.';
   document.querySelectorAll('.pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
 }
 const auto=()=>{if(P.from&&P.to){alt=0;plan()}};
@@ -249,7 +258,7 @@ map.on('click',e=>{
 });
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,a=+b.dataset.a,[v]=V.splice(i,1);if(a)V.splice(i+a,0,v);show();
   if(a)($('chips').querySelector(`[data-i="${i+a}"][data-a="${a}"]:not(:disabled)`)||$('chips').querySelector(`[data-i="${i+a}"][data-a="${-a}"]`))?.focus({preventScroll:true});auto()};
-$('clr').onclick=()=>{run++;P.from=P.to=null;V.length=0;mode='from';for(const i of ['from','via','to'])$(i).value='';line?.remove();dot?.remove();line=dot=R=null;$('out').hidden=$('mini').hidden=true;$('go').disabled=false;$('msg').textContent='';show()};
+$('clr').onclick=()=>{run++;cur=null;alt=0;$('sn').value='';$('back').checked=false;trips2();P.from=P.to=null;V.length=0;mode='from';for(const i of ['from','via','to'])$(i).value='';line?.remove();dot?.remove();line=dot=R=null;$('out').hidden=$('mini').hidden=true;$('go').disabled=false;$('msg').textContent='';show()};
 $('gps').onclick=()=>{const no=()=>{$('msg').className='err';$('msg').textContent='Polohu sa nepodarilo zistiť. Povoľ ju v prehliadači, alebo ťukni štart do mapy.'};
   if(!navigator.geolocation)return no();navigator.geolocation.getCurrentPosition(g=>{const c=[g.coords.longitude,g.coords.latitude];map.setView([c[1],c[0]],14);setPoint(mode||'from',c)},no,{enableHighAccuracy:true,timeout:15000})};
 
@@ -290,6 +299,82 @@ const walk=(r,k)=>{const a=r.len/4,b=r.up/300+r.down/500;return(Math.max(a,b)+Ma
 $('form').addEventListener('submit',e=>{e.preventDefault();alt=0;plan()});
 $('alt').onclick=()=>{alt=(alt+1)%4;plan()};
 
+/* ---------- moje trasy: uložené v telefóne ---------- */
+let trips=[],cur=null;
+try{const t=JSON.parse(localStorage.getItem('trasy')||'[]');if(Array.isArray(t))trips=t.filter(x=>x&&x.id&&typeof x.n==='string'&&(x.p?.length>1||x.c?.length>1))}catch{}
+const keep=()=>{try{localStorage.setItem('trasy',JSON.stringify(trips));return true}catch{return false}};
+const state=()=>({p:[P.from,...V,P.to].map(p=>p&&({n:p.n,c:p.c.map(q=>+q.toFixed(6))})),back:$('back').checked,stick:$('stick').checked,alt,pace:$('pace').value});
+const key=x=>x.c?'gpx'+x.pace:JSON.stringify([x.p.map(p=>p&&p.c),x.back,x.stick,x.alt,x.pace]);
+const now=()=>R?.file?{c:R.c,pace:$('pace').value}:state();
+const trip=()=>trips.find(t=>t.id===cur);
+function trips2(){
+  $('mys').textContent='Moje trasy'+(trips.length?' ('+trips.length+')':'');
+  $('myl').innerHTML=trips.length?trips.map(t=>`<div class="row"><button type="button" data-o="${esc(t.id)}" ${t.id===cur?'aria-current="true"':''}>${esc(t.n)}<small>${num(+t.len||0,1)} km, +${num(+t.up||0)} m${t.c?', z GPX':''}</small></button><button type="button" data-x="${esc(t.id)}" aria-label="Vymazať ${esc(t.n)}">×</button></div>`).join(''):'<p>Zatiaľ nič. Vytvor trasu a pod mapou ju ulož.</p>';
+}
+function saveUi(fresh){const t=trip();if(fresh)$('sn').value=$('sn').dataset.auto=(t?.n||R.name).slice(0,80);$('sb').textContent=t?'Uložiť zmeny':'Uložiť trasu';$('sc').hidden=!t;$('sm').textContent=t?(key(t)===key(now())?'Trasa je uložená.':'Zmeny ešte nie sú uložené.'):''}
+function store(asNew){
+  const n=$('sn').value.trim();if(!n||!R)return;
+  if(R.key!==key(now())){$('sm').textContent='Body sa zmenili. Počkaj na výpočet trasy alebo ťukni na Nájsť trasu.';return}
+  const old=asNew?null:trip(),x={...now(),id:old?.id||Date.now().toString(36),n,len:R.len,up:R.up};
+  if(x.c)x.c=x.c.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5),Math.round(p[2]*10)/10]);
+  const back=trips;trips=old?trips.map(t=>t.id===x.id?x:t):[x,...trips];
+  if(!keep()){trips=back;$('sm').textContent='Uloženie sa nepodarilo, v telefóne nie je pre aplikáciu miesto. Vymaž niektorú staršiu trasu.';return}
+  navigator.storage?.persist?.().catch(()=>{});cur=x.id;R.name=n;$('name').textContent=n;trips2();saveUi();$('sm').textContent='Uložené. Nájdeš ju v časti Moje trasy.';
+}
+$('sf').onsubmit=e=>{e.preventDefault();store(false)};
+$('sc').onclick=()=>{if($('sf').reportValidity())store(true)};
+$('myl').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.x){if(b.textContent==='×'){b.textContent='Vymazať?';setTimeout(()=>{if(b.isConnected)b.textContent='×'},4000);return}
+    trips=trips.filter(t=>t.id!==b.dataset.x);keep();if(cur===b.dataset.x){cur=null;if(R)saveUi()}trips2();return}
+  openTrip(trips.find(t=>t.id===b.dataset.o))};
+function openTrip(t){
+  if(!t)return;$('clr').click();cur=t.id;mode=null;$('pace').value=t.pace||'1';$('myr').open=false;$('mw').scrollIntoView({block:'start'});trips2();
+  if(t.c){showFile(++run,t.c.map(p=>[...p]),t.n,'').catch(()=>{});return}
+  const p=t.p.map(q=>({n:q.n,c:[...q.c]}));P.from=p[0];P.to=p.at(-1);V.push(...p.slice(1,-1));$('back').checked=!!t.back;$('stick').checked=!!t.stick;alt=t.alt||0;show();plan();
+}
+function finish(my){
+  R.t0=zoned($('day').value,$('time').value);R.h=walk(R,+$('pace').value);R.t1=new Date(+R.t0+R.h*36e5);R.w=[];
+  R.key=key(now());const nm=trip()?.n;if(nm)R.name=nm;
+  draw();saveUi(!$('sn').value||$('sn').value===$('sn').dataset.auto);weather(my);if(cc==='sk'){avalanche(my);news(my)}
+}
+/* ---------- načítanie cudzej GPX trasy ---------- */
+$('imp').onclick=()=>$('gf2').click();
+$('gf2').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importGpx(f)};
+async function showFile(my,c,name){
+  const km=[0];for(let i=1;i<c.length;i++)km[i]=km[i-1]+dist(c[i-1],c[i])/1000;
+  /* stúpanie s filtrom 10 m, aby ho nenafúkol šum GPS */
+  let up=0,down=0,ref=c[0][2],hi=0;c.forEach((p,i)=>{const q=p[2]-ref;if(q>=10){up+=q;ref=p[2]}else if(q<=-10){down-=q;ref=p[2]}if(p[2]>c[hi][2])hi=i});
+  await where(c[0]);if(my!==run)return;
+  R={c,km,len:km.at(-1),up,down,hi,marked:null,sac:0,air:Infinity,name,file:true};
+  finish(my);R.w.unshift('Trasa je z cudzieho súboru. Aplikácia neoveruje, či vedie po značke, je otvorená a schodná.');warn();show();
+}
+async function importGpx(file){
+  $('clr').click();const my=++run,msg=$('msg');msg.className='';msg.textContent='Načítavam súbor…';mode=null;show();
+  try{
+    if(file.size>3e7)throw Error('Súbor je príliš veľký.');
+    const d=new DOMParser().parseFromString((await file.text()).replace(/^\uFEFF/,'').trim(),'application/xml'),all=(e,t)=>[...e.getElementsByTagNameNS('*',t)];
+    if(d.querySelector('parsererror')||d.documentElement.localName!=='gpx')throw Error('Toto nie je platný súbor GPX. Ak ti prišiel v ZIP, najprv ho rozbaľ.');
+    const read=(e,t)=>all(e,t).map(p=>{const h=all(p,'ele')[0]?.textContent.trim();return[parseFloat(p.getAttribute('lon')),parseFloat(p.getAttribute('lat')),h?parseFloat(h):NaN]}).filter(p=>Math.abs(p[0])<=180&&Math.abs(p[1])<=90);
+    const size=c=>{let q=0;for(let i=1;i<c.length;i++)q+=dist(c[i-1],c[i]);return q};
+    let L0=all(d,'trk').map(e=>({e,c:read(e,'trkpt')})).filter(x=>x.c.length>1);if(!L0.length)L0=all(d,'rte').map(e=>({e,c:read(e,'rtept')})).filter(x=>x.c.length>1);
+    if(!L0.length)throw Error('V súbore nie je trasa, len jednotlivé body alebo nič.');
+    const best=L0.map(x=>({...x,l:size(x.c)})).sort((a,b)=>b.l-a.l)[0],c=best.c,km=[0];
+    for(let i=1;i<c.length;i++)km[i]=km[i-1]+dist(c[i-1],c[i])/1000;
+    const len=km.at(-1);if(len<.05)throw Error('Trasa v súbore je kratšia než 50 metrov.');
+    /* chýbajúce výšky: časť sa dopočíta zo susedných bodov, úplne chýbajúce sa stiahnu */
+    let note='';let known=c.map((p,i)=>i).filter(i=>Number.isFinite(c[i][2]));
+    if(known.length<c.length/2||known.every(i=>c[i][2]===0)){
+      const n=Math.min(100,c.length);known=[...new Set(Array.from({length:n},(_,j)=>{const t=len*j/(n-1),i=km.findIndex(k=>k>=t-1e-9);return i<0?c.length-1:i}))];
+      let el;try{el=(await get('https://api.open-meteo.com/v1/elevation?latitude='+known.map(i=>c[i][1].toFixed(5))+'&longitude='+known.map(i=>c[i][0].toFixed(5)))).elevation}catch{throw Error('V súbore chýbajú výšky a nepodarilo sa ich stiahnuť. Skontroluj internet a skús to znova.')}
+      known.forEach((i,j)=>c[i][2]=el[j]);note=' Výšky v súbore chýbali, sú doplnené približne.'}
+    for(let j=0;j<=known.length;j++){const a=known[j-1],b=known[j];for(let i=(a??-1)+1;i<(b??c.length);i++)c[i][2]=a===undefined?c[b][2]:b===undefined?c[a][2]:c[a][2]+(c[b][2]-c[a][2])*(km[i]-km[a])/((km[b]-km[a])||1)}
+    const nm=[...best.e.children].find(x=>x.localName==='name')?.textContent.trim()||file.name.replace(/\.[^.]*$/,'');
+    await showFile(my,c,nm.slice(0,120)||'Načítaná trasa');if(my!==run)return;
+    msg.textContent='Trasa je načítaná.'+(L0.length>1?' V súbore ich je '+L0.length+', zobrazená je najdlhšia.':'')+note;$('mw').scrollIntoView({block:'start'});
+  }catch(e){if(my===run){msg.className='err';msg.textContent=e.message;msg.scrollIntoView({block:'center'})}}
+}
+for(const i of ['day','time','pace'])$(i).addEventListener('change',()=>{if(R&&!R.file&&i==='pace'&&P.from&&P.to&&$('day').value&&$('time').value)return void plan();if(R?.file&&$('day').value&&$('time').value){const w=R.w[0];finish(++run);R.w.unshift(w);warn()}});
+
 async function plan(){
   const my=++run,msg=$('msg');msg.className='';msg.textContent='Hľadám trasu…';$('go').disabled=true;
   try{
@@ -301,17 +386,16 @@ async function plan(){
     if(my!==run)return;
     R=parse(g);R.name=pts.map(p=>p.n).join(' – ');
     await where(P.from.c);if(my!==run)return;
-    R.air=pts.slice(1).reduce((q,p,i)=>q+dist(pts[i].c,p.c)/1000,0);R.t0=zoned($('day').value,$('time').value);R.h=walk(R,+$('pace').value);R.t1=new Date(+R.t0+R.h*36e5);R.w=[];
-    draw();msg.textContent=alt?'Zobrazená je alternatíva č. '+alt+'.':'';
-    weather(my);if(cc==='sk'){avalanche(my);news(my)}
+    R.air=pts.slice(1).reduce((q,p,i)=>q+dist(pts[i].c,p.c)/1000,0);finish(my);msg.textContent=alt?'Zobrazená je alternatíva č. '+alt+'.':'';
   }catch(e){if(my===run){msg.className='err';msg.textContent=e.message}}
   finally{if(my===run)$('go').disabled=false}
 }
 function draw(){
   $('out').hidden=false;$('name').textContent=R.name;
   line?.remove();dot?.remove();dot=null;
-  const ll=p=>p.c[1].toFixed(5)+','+p.c[0].toFixed(5),mid=[...V,...($('back').checked?[P.to]:[])];
-  $('goog').href='https://www.google.com/maps/dir/?api=1&travelmode=walking&origin='+ll(P.from)+'&destination='+ll($('back').checked?P.from:P.to)+(mid.length?'&waypoints='+encodeURIComponent(mid.map(ll).join('|')):'');
+  $('alt').hidden=!!R.file;
+  const ll=p=>p.c[1].toFixed(5)+','+p.c[0].toFixed(5),E=R.c.length-1,A=R.file?{c:R.c[0]}:P.from,B=R.file?{c:R.c[E]}:$('back').checked?P.from:P.to,mid=R.file?[.25,.5,.75].map(q=>({c:R.c[Math.max(0,R.km.findIndex(k=>k>=q*R.len))]})):[...V,...($('back').checked?[P.to]:[])];
+  $('goog').href='https://www.google.com/maps/dir/?api=1&travelmode=walking&origin='+ll(A)+'&destination='+ll(B)+(mid.length?'&waypoints='+encodeURIComponent(mid.map(ll).join('|')):'');
   line=L.polyline(R.c.map(p=>[p[1],p[0]]),{color:'#d4007a',weight:13,opacity:.42}).addTo(map);if(!mode)map.fitBounds(line.getBounds(),{padding:[24,24]});
   $('mini').textContent=num(R.len,1)+' km, '+dur(R.h)+', +'+num(R.up)+' m';$('mini').hidden=false;
   $('nums').innerHTML=[[num(R.len,1)+' km','dĺžka'],[dur(R.h),'čas bez prestávok, koniec '+hm(R.t1)],['+'+num(R.up)+' m','stúpanie, klesanie '+num(R.down)+' m'],[num(R.c[R.hi][2])+' m','najvyššie miesto']].map(x=>`<div><b>${x[0]}</b><span class="dim">${x[1]}</span></div>`).join('');
@@ -337,7 +421,7 @@ function profile(){
   s.onpointermove=s.onpointerdown=e=>{const k=(e.clientX-s.getBoundingClientRect().left)/W*T;let i=R.km.findIndex(q=>q>=k);if(i<0)i=R.km.length-1;const p=R.c[i],c=$('cur');c.setAttribute('x1',x(R.km[i]));c.setAttribute('x2',x(R.km[i]));$('ptxt').textContent=num(R.km[i],1)+' km, '+num(z[i])+' m n. m.';if(dot)dot.setLatLng([p[1],p[0]]);else dot=L.circleMarker([p[1],p[0]],{radius:8,color:'#17150f',fillColor:'#f6c700',fillOpacity:1}).addTo(map)};
 }
 addEventListener('resize',profile);
-$('stick').onchange=$('back').onchange=()=>auto();
+$('stick').onchange=$('back').onchange=()=>auto();trips2();
 
 /* ---------- mapa na celú obrazovku, tlačidlo Späť ju zavrie ---------- */
 const big=on=>{document.documentElement.classList.toggle('max',on);$('full').textContent=on?'Zmenšiť':'Celá obrazovka';$('full').setAttribute('aria-pressed',on);map.invalidateSize();if(R&&line&&!mode)map.fitBounds(line.getBounds(),{padding:[24,24]})};
