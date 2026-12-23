@@ -33,6 +33,10 @@ header{background:var(--sign);color:#17150f;padding:14px 0 20px}
 .pick button[aria-pressed=true]{background:#17150f;color:#fff}
 .pick i{font-style:normal;font-weight:800;font-size:15px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff}
 #area{margin-top:12px;padding:12px;border:2px solid #17150f;border-radius:4px}#area .b{margin-top:10px;border-color:#17150f}#adel{margin-top:10px;border-color:#17150f}
+#talk{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:4px;background:#17150f;color:#fff;font-weight:800;font-size:18px;cursor:pointer}
+#talk[hidden],.mic[hidden]{display:none}#talk.on,.mic.on{background:#c8161d;color:#fff}
+#vs{margin-top:8px;font-weight:600;overflow-wrap:anywhere}
+.mic{position:absolute;right:4px;top:25px;width:44px;height:40px;border:0;border-radius:4px;background:#fff;color:#17150f;display:grid;place-items:center;cursor:pointer}.f:has(.mic:not([hidden])) input{padding-right:52px}
 #myr{border:2px solid #17150f;border-radius:4px;padding:0 12px;margin:12px 0}
 #mys{justify-content:space-between}#mys::after{content:'▾'}#myr[open] #mys::after{content:'▴'}
 #myl{padding-bottom:10px}#myl .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:6px}
@@ -146,11 +150,12 @@ $('gf').onsubmit=async e=>{e.preventDefault();$('gb').disabled=true;say('Overuje
   <button type="button" class="b" id="ahere">Uložiť to, čo je teraz na mape</button></div>
 <button type="button" class="b" id="adel" hidden>Odstrániť túto oblasť zo zoznamu</button>
 <div class="btns tools"><button type="button" class="b" id="gps">Moja poloha</button><button type="button" class="b" id="clr">Vymazať body</button><button type="button" class="b" id="imp">Načítať GPX</button><input type="file" id="gf2" hidden aria-label="Súbor GPX"></div>
+<button type="button" id="talk" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Povedať trasu</span></button><div id="vs" role="status" hidden></div>
 <details id="myr"><summary id="mys">Moje trasy</summary><div id="myl"></div></details>
 <form id="form" autocomplete="off">
-  <div class="f"><label for="from">Odkiaľ</label><input id="from" placeholder="napr. Štrbské Pleso" required><div class="sug" hidden></div></div>
-  <div class="f"><label for="via">Cez (nepovinné)</label><input id="via" placeholder="chata, sedlo, vrchol"><div class="sug" hidden></div><div id="chips"></div></div>
-  <div class="f"><label for="to">Kam</label><input id="to" placeholder="napr. Popradské pleso" required><div class="sug" hidden></div></div>
+  <div class="f"><label for="from">Odkiaľ</label><input id="from" placeholder="napr. Štrbské Pleso" required><button type="button" class="mic" data-f="from" aria-label="Povedať začiatok" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="sug" hidden></div></div>
+  <div class="f"><label for="via">Cez (nepovinné)</label><input id="via" placeholder="chata, sedlo, vrchol"><button type="button" class="mic" data-f="via" aria-label="Povedať bod Cez" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="sug" hidden></div><div id="chips"></div></div>
+  <div class="f"><label for="to">Kam</label><input id="to" placeholder="napr. Popradské pleso" required><button type="button" class="mic" data-f="to" aria-label="Povedať cieľ" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="sug" hidden></div></div>
   <div class="two"><div><label for="day">Deň</label><input id="day" type="date" required></div><div><label for="time">Štart</label><input id="time" type="time" value="08:00" required></div></div>
   <div class="two opt"><div><label for="pace">Tempo</label><select id="pace"><option value="1.35">pomalé</option><option value="1" selected>bežné</option><option value="0.8">rýchle</option></select></div><label class="chk" style="align-self:end"><input id="back" type="checkbox">aj späť</label></div>
   <label class="chk opt"><input id="stick" type="checkbox" checked>Držať sa značiek</label>
@@ -298,12 +303,16 @@ $('gps').onclick=()=>{const no=()=>{$('msg').className='err';$('msg').textConten
 
 /* ---------- našepkávač miest ---------- */
 const KIND={peak:'vrchol',saddle:'sedlo',alpine_hut:'chata',wilderness_hut:'útulňa',guidepost:'rázcestník',volcano:'sopka',lake:'pleso, jazero',village:'obec',town:'mesto',city:'mesto',hamlet:'osada',station:'stanica',stop:'zastávka',bus_stop:'zastávka',parking:'parkovisko',restaurant:'reštaurácia',waterfall:'vodopád',castle:'hrad'};
-const photon=async(q,x)=>(await get('https://photon.komoot.io/api/?limit=7'+x+'&q='+encodeURIComponent(q))).features.filter(f=>f.properties.name);
+let phDown=0,nomT=0;
+/* Nominatim je záloha, keď Photon nejde. Smie najviac 1 otázku za sekundu a nie na našepkávanie. */
+const nomi=async(q,x)=>{const w=nomT-Date.now();nomT=Math.max(Date.now(),nomT)+1100;if(w>0)await new Promise(z=>setTimeout(z,w));const b=/bbox=([-\d.,]+)/.exec(x)?.[1].split(',');
+  return(await get('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=7&addressdetails=1&accept-language=sk'+(b?`&viewbox=${b[0]},${b[3]},${b[2]},${b[1]}`:'')+'&q='+encodeURIComponent(q))).filter(p=>p.name).map(p=>({geometry:{coordinates:[+p.lon,+p.lat]},properties:{name:p.name,osm_id:p.osm_id,osm_key:p.category,osm_value:p.type,city:p.address?.city||p.address?.town||p.address?.village,county:p.address?.county,state:p.address?.state,countrycode:p.address?.country_code||''}}))};
+const photon=async(q,x,ex)=>{if(!(ex&&Date.now()<phDown))try{return(await get('https://photon.komoot.io/api/?limit=7'+x+'&q='+encodeURIComponent(q))).features.filter(f=>f.properties.name)}catch(e){phDown=Date.now()+60000;if(!ex)throw e}return nomi(q,x)};
 /* najprv okolie toho, čo je na mape, potom celý svet */
-const search=async q=>{const b=map.getBounds(),la=(b.getNorth()+b.getSouth())/2,lo=(b.getWest()+b.getEast())/2,h=Math.min(12,Math.max(2,(b.getNorth()-b.getSouth())*.6)),w=Math.min(18,Math.max(3.2,(b.getEast()-b.getWest())*.6)),cl=(x,m)=>Math.max(-m,Math.min(m,x)).toFixed(2);
+const search=async(q,ex)=>{const b=map.getBounds(),la=(b.getNorth()+b.getSouth())/2,lo=(b.getWest()+b.getEast())/2,h=Math.min(12,Math.max(2,(b.getNorth()-b.getSouth())*.6)),w=Math.min(18,Math.max(3.2,(b.getEast()-b.getWest())*.6)),cl=(x,m)=>Math.max(-m,Math.min(m,x)).toFixed(2);
   const at=`&lat=${cl(la,85)}&lon=${cl(lo,180)}`+(cc==='sk'?'':'&osm_tag=!highway'),box=`&bbox=${cl(lo-w,180)},${cl(la-h,85)},${cl(lo+w,180)},${cl(la+h,85)}`;
-  let f=await photon(q,at+box);if(f.length<3){const k=new Set(f.map(x=>x.properties.osm_id));f=f.concat((await photon(q,at)).filter(x=>!k.has(x.properties.osm_id))).slice(0,7)}
-  return f.map(f=>({n:f.properties.name,c:f.geometry.coordinates,d:[KIND[f.properties.osm_value],f.properties.city||f.properties.county||f.properties.state,(f.properties.countrycode||'').toLowerCase()!==cc?land(f.properties.countrycode||''):''].filter(Boolean).join(', ')}))};
+  let f=await photon(q,at+box,ex);if(f.length<3&&!(ex&&Date.now()<phDown)){const k=new Set(f.map(x=>x.properties.osm_id));f=f.concat((await photon(q,at,ex)).filter(x=>!k.has(x.properties.osm_id))).slice(0,7)}
+  return f.map(f=>({n:f.properties.name,k:f.properties.osm_key,c:f.geometry.coordinates,d:[KIND[f.properties.osm_value],f.properties.city||f.properties.county||f.properties.state,(f.properties.countrycode||'').toLowerCase()!==cc?land(f.properties.countrycode||''):''].filter(Boolean).join(', ')}))};
 for(const id of ['from','via','to']){
   const box=$(id).parentNode.querySelector('.sug');let t,k=0;
   $(id).addEventListener('input',()=>{if(id!=='via'&&P[id]){P[id]=null;const v=$(id).value;show();$(id).value=v}clearTimeout(t);const q=$(id).value.trim(),my=++k;box.hidden=true;if(q.length<3)return;
@@ -414,7 +423,7 @@ for(const i of ['day','time','pace'])$(i).addEventListener('change',()=>{if(R&&!
 async function plan(){
   const my=++run,msg=$('msg');msg.className='';msg.textContent='Hľadám trasu…';$('go').disabled=true;
   try{
-    for(const id of ['from','via','to'])if($(id).value.trim()&&!P[id]){const r=await search($(id).value.trim());if(!r[0])throw Error('Miesto „'+$(id).value+'“ som nenašiel. Skús iný názov.');if(id==='via'){V.push(r[0]);$('via').value=''}else P[id]=r[0]}
+    for(const id of ['from','via','to'])if($(id).value.trim()&&!P[id]){const r=await search($(id).value.trim(),true);if(!r[0])throw Error('Miesto „'+$(id).value+'“ som nenašiel. Skús iný názov.');if(id==='via'){V.push(r[0]);$('via').value=''}else P[id]=r[0]}
     next();show();
     const pts=[P.from,...V,P.to];if($('back').checked)pts.push(P.from);
     let g;try{g=await get('https://brouter.de/brouter?lonlats='+pts.map(p=>p.c[0].toFixed(5)+','+p.c[1].toFixed(5)).join('%7C')+'&profile=hiking-mountain&format=geojson&alternativeidx='+alt+($('stick').checked?'&profile:hiking_routes_preference=2.0':''))}
@@ -577,6 +586,86 @@ $('aq').oninput=()=>{clearTimeout(t);const q=$('aq').value.trim(),my=++k;box.hid
     box.onclick=e=>{const x=f[e.target.closest('button')?.dataset.i];box.hidden=true;if(!x)return;k++;const c=x.geometry.coordinates,q=x.properties.extent;
       const z=q?Math.max(4,Math.min(13,Math.round(Math.log2(360/Math.max(Math.abs(q[2]-q[0]),Math.abs(q[1]-q[3]),.02))+.3))):12;
       addArea(x.properties.name,q?[(q[1]+q[3])/2,(q[0]+q[2])/2,z]:[c[1],c[0],z],(x.properties.countrycode||'').toLowerCase())}}catch{}},350)}}
+
+/* ---------- hlasové zadanie ---------- */
+const flat=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const lev=(a,b)=>{let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q}return p[b.length]};
+const alike=(a,b)=>{a=flat(a);b=flat(b);return 1-lev(a,b)/Math.max(a.length,b.length,1)};
+/* „zo Štrbského Plesa“ → „Štrbské Pleso“: skúsia sa pravdepodobné základné tvary */
+const ADJ=[['ého',['é','ý']],['ému',['é','ý']],['eho',['e','y']],['ej',['á','a']],['ú',['á']],['ých',['é']]];
+const NOUN=[['iec',['ce','ca']],['íc',['ice']],['ov',['y']],['ku',['ka','ok','k']],['ka',['ok','ko','k']],['cu',['ca','ec']],['ca',['ec','ce']],['ok',['ky']],['a',['o','']],['u',['a','']],['y',['a']],['e',['a']],['i',['a','']],['',['y','a']]];
+function forms(q){
+  const tail=/^(.+?)( (?:pri|pod|nad|na|v|vo|za|u) .+)$/i.exec(q.trim());if(tail)return forms(tail[1]).map(x=>x+tail[2]);
+  const w=q.trim().split(/\s+/),one=(x,L)=>{const e=L.find(e=>x.toLowerCase().endsWith(e[0])&&x.length>e[0].length+1);return e?e[1].map(z=>x.slice(0,x.length-e[0].length)+z):[]};
+  let out=[{t:[],s:0}];
+  w.forEach((x,i)=>{const adj=i<w.length-1?one(x,ADJ):[],o=adj.length?[...adj.map((z,k)=>[z,k]),[x,2]]:i===w.length-1||w.length===1?[[x,0],...one(x,NOUN).map((z,k)=>[z,k+1])]:[[x,0]];
+    out=out.flatMap(p=>o.map(([z,c])=>({t:[...p.t,z],s:p.s+c}))).slice(0,60)});
+  const agree=t=>t.every((x,i)=>{if(!i||t[i-1]===w[i-1])return true;const a=t[i-1];return a.endsWith('á')?x.endsWith('a'):/[ýy]$/.test(a)?/[^aeiouyáéíóúý]$/i.test(x):/[oeyié]$/.test(x)});
+  return[...new Set([q.trim(),...out.filter(p=>agree(p.t)).sort((a,b)=>a.s-b.s).map(p=>p.t.join(' '))])];
+}
+const GOOD=/^(natural|tourism|place|water|information|mountain_pass|historic|railway|leisure)$/;
+async function places(q){
+  let best=[],top=0;const L=forms(q);
+  for(let i=0;i<L.length&&i<(Date.now()<phDown?4:8);i++){
+    const f=(await search(L[i],true)).map(x=>({...x,s:alike(x.n,L[i])})),m=Math.max(0,...f.map(x=>x.s));
+    if(m>top){top=m;best=f.filter(x=>x.s>=m-.02)}if(top>=.93)break}
+  if(top<.6)return[];const g=best.filter(x=>GOOD.test(x.k));return(g.length?g:best).slice(0,5);
+}
+function understand(t){
+  t=' '+t.toLowerCase().replace(/[.,;!?]/g,' ').replace(/\s+/g,' ').trim()+' ';const o={from:'',to:'',via:[],back:false,here:false};
+  t=t.replace(/ (aj |a )?(späť|naspäť|nazad|tam aj späť) /g,()=>{o.back=true;return' '}).replace(/ (z |zo |od )?(mojej polohy|moja poloha|odtiaľto|tadeto|miesta kde som) /g,()=>{o.here=true;return' '});
+  t=t.replace(/ (nájdi|vyhľadaj|naplánuj|ukáž|chcem ísť|chcem|ísť|trasu|trasa|túru|túra|mi|prosím) /g,' ').replace(/ (nájdi|vyhľadaj|naplánuj|ukáž|chcem|ísť|trasu|trasa|túru|túra|mi|prosím) /g,' ');
+  const K={štart:'from',začiatok:'from',odkiaľ:'from',z:'from',zo:'from',od:'from',spod:'from',cieľ:'to',kam:'to',koniec:'to',na:'to',do:'to',ku:'to',k:'to',cez:'via',potom:'via'};
+  let k='from',a=[];const end=()=>{const x=a.join(' ').replace(/^(je|až) /,'').trim();a=[];if(!x)return;if(k==='via')o.via.push(...x.split(/ a /));else if(!o[k])o[k]=x;else o[k]+=' '+x};
+  for(const w of t.trim().split(' ')){const m=K[w];if(m&&!(m==='to'&&o.to&&k==='to'||w==='na'&&k==='to'&&a.length)){end();k=m}else a.push(w)}end();return o;
+}
+const SR=self.SpeechRecognition||self.webkitSpeechRecognition;let ear=null;
+const LANG={cz:'cs-CZ',pl:'pl-PL',at:'de-AT',de:'de-DE',ch:'de-DE',li:'de-DE',it:'it-IT',fr:'fr-FR',es:'es-ES',mx:'es-MX',us:'en-US',ca:'en-US',gb:'en-GB',ie:'en-GB',hr:'hr-HR',hu:'hu-HU',si:'sl-SI',ro:'ro-RO',bg:'bg-BG',no:'nb-NO',pt:'pt-PT'};
+const vsay=t=>{$('vs').hidden=!t;$('vs').textContent=t};
+function listen(btn,lang,hint,done){
+  if(ear){const same=ear.btn===btn;ear.r.abort();if(same)return}
+  const r=new SR(),me={r,btn};let text='',bad='';ear=me;r.lang=lang;r.interimResults=true;r.maxAlternatives=1;
+  btn.classList.add('on');if(btn===$('talk'))btn.querySelector('span').textContent='Počúvam… (zrušiť)';vsay(hint);
+  r.onresult=e=>{text=[...e.results].map(x=>x[0].transcript).join(' ').trim();if(ear===me)vsay('„'+text+'“')};
+  r.onerror=e=>{bad=e.error};
+  r.onend=()=>{btn.classList.remove('on');if(btn===$('talk'))btn.querySelector('span').textContent='Povedať trasu';if(ear!==me)return;ear=null;
+    if(bad==='aborted')return vsay('');
+    if(bad==='not-allowed'||bad==='service-not-allowed')return vsay('Mikrofón nie je povolený. Povoľ ho pre túto stránku v nastaveniach prehliadača.');
+    if(bad==='network')return vsay('Rozpoznávanie reči potrebuje internet. Skús to znova.');
+    if(bad==='language-not-supported')return vsay('Tento jazyk telefón nerozpoznáva. Zadaj miesto písaním alebo na mape.');
+    if(!text)return vsay('Nič som nepočul. Skús to znova bližšie k telefónu.');
+    done(text)};
+  try{r.start()}catch{ear=null;btn.classList.remove('on');vsay('Mikrofón sa nepodarilo spustiť.')}
+}
+const here=()=>new Promise((y,n)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(g=>y([{n:'Moja poloha',c:[g.coords.longitude,g.coords.latitude]}]),n,{enableHighAccuracy:true,timeout:15000}):n());
+async function spoken(text){
+  const o=understand(text),my=++run;if(!o.from&&!o.to&&!o.via.length&&!o.here)return vsay('Rozumel som „'+text+'“, ale nenašiel som v tom trasu. Povedz napríklad: z Hrebienka na Téryho chatu.');
+  vsay('„'+text+'“ Hľadám miesta…');
+  try{
+    const miss=[],find=async q=>{const f=await places(q);if(!f.length)miss.push(q);return f};
+    let A=o.here?await here().catch(()=>{miss.push('moja poloha');return[]}):o.from?await find(o.from):P.from?[P.from]:[],B=o.to?await find(o.to):P.to?[P.to]:[];const C=[];for(const v of o.via)C.push(await find(v));
+    if(my!==run)return vsay('');
+    /* z rovnomenných miest sa vyberú tie, ktoré sú najbližšie k sebe */
+    let a=A[0]||null,b=B[0]||null,m=1/0;A.forEach((x,i)=>B.forEach((y,j)=>{const q=dist(x.c,y.c)+(i+j)*2000;if(q<m){m=q;a=x;b=y}}));
+    const near=L=>L.reduce((x,y)=>{const q=z=>(a?dist(a.c,z.c):0)+(b?dist(z.c,b.c):0);return!x||q(y)<q(x)?y:x},null),mk=p=>p&&{n:p.n,c:[...p.c]};
+    if(!a&&!b&&!C.some(x=>x.length))return vsay('Rozumel som „'+text+'“, ale miesto som nenašiel: '+miss.join(', ')+'.');
+    if(o.from||o.here||a)P.from=mk(a);if(o.to||b)P.to=mk(b);const v=C.map(near).filter(Boolean).map(mk);if(o.from&&o.to||o.here&&o.to)V.length=0;V.push(...v);if(o.back)$('back').checked=true;
+    for(const i of ['from','to'])if(!P[i])$(i).value='';mode=null;next();show();
+    vsay('Rozumel som: „'+text+'“. '+(miss.length?'Nenašiel som: '+miss.join(', ')+'. Doplň to ručne alebo na mape.':'Skontroluj na mape, či sú to správne miesta.'));
+    if(P.from&&P.to&&!miss.length)auto();else{const q=P.from||P.to||V[0];if(q)map.setView([q.c[1],q.c[0]],13)}
+  }catch{vsay('Hľadanie miest teraz nejde. Skús to o chvíľu znova alebo vyber body na mape.')}
+}
+async function spokenOne(id,text){
+  vsay('„'+text+'“ Hľadám miesto…');const my=run;
+  try{const f=await places(text);if(my!==run)return vsay('');if(!f.length){$(id).value=text;if(id!=='via')P[id]=null;return vsay('Miesto „'+text+'“ som nenašiel. Uprav názov alebo ho vyber na mape.')}
+    const ref=id==='from'?P.to:P.from||P.to,x=ref?f.reduce((a,b)=>dist(b.c,ref.c)<dist(a.c,ref.c)?b:a):f[0],p={n:x.n,c:[...x.c]};
+    if(id==='via'){V.push(p);$('via').value=''}else P[id]=p;next();show();vsay('Nastavené: '+x.n+(x.d?' ('+x.d+')':'')+'.');if(P.from&&P.to)auto();else map.setView([p.c[1],p.c[0]],13);
+  }catch{vsay('Hľadanie miest teraz nejde. Skús to o chvíľu znova.')}
+}
+if(SR){
+  $('talk').hidden=false;$('talk').onclick=()=>listen($('talk'),'sk-SK','Povedz napríklad: z Hrebienka na Téryho chatu cez Zamkovského chatu.',spoken);
+  document.querySelectorAll('.mic').forEach(b=>{b.hidden=false;b.onclick=()=>{const l=LANG[cc]||'sk-SK';let n='';try{n=new Intl.DisplayNames('sk',{type:'language'}).of(l.slice(0,2))}catch{}listen(b,l,'Povedz názov miesta'+(l==='sk-SK'?'.':' (počúvam jazyk: '+n+').'),t=>spokenOne(b.dataset.f,t))}});
+}
 list();{let k;try{k=localStorage.getItem('oblast')}catch{}setRegion(k||'sk');resume()}
 }
 </script>
