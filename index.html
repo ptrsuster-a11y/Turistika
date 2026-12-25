@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{if(localStorage.getItem("jazyk")==="en")location.replace("en.html"+location.hash)}catch{}</script>
 <title>Turistický plánovač</title>
 <meta name="theme-color" content="#f6c700">
 <link rel="manifest" href="manifest.json">
@@ -43,6 +44,7 @@ header{background:var(--sign);color:#17150f;padding:14px 0 20px}
 #myl button{min-height:48px;border:2px solid #17150f;border-radius:4px;background:#fff;color:#17150f;padding:6px 12px;text-align:left;cursor:pointer;overflow-wrap:anywhere;font-weight:600}
 #myl small{display:block;font-weight:400;color:#5f5a4b}#myl [aria-current]{background:#17150f;color:#fff}#myl [aria-current] small{color:#ddd}
 #sf{display:block;margin-top:22px}#sf input{border-color:var(--ink)}#sm{margin-top:8px;min-height:1.5em}
+.lang{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:#17150f}
 .tools{margin:12px 0}.tools .b{border-color:#17150f}
 .pin{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #0009;color:#fff;font:800 16px Overpass,sans-serif}
 .pk{display:grid;gap:6px;width:170px}.pk button{min-height:44px;border:0;border-radius:4px;background:#17150f;color:#fff;font:600 16px Overpass,sans-serif}
@@ -114,7 +116,7 @@ ol{padding-left:22px}
 .locked body>:not(#gate){visibility:hidden}
 html:not(.locked) #gate{display:none}
 </style>
-<div id="gate"><form id="gf"><h1><span class="mark" aria-hidden="true"></span>Turistický plánovač</h1>
+<div id="gate"><form id="gf"><h1><span class="mark" aria-hidden="true"></span>Turistický plánovač</h1><a class="lang" href="en.html" lang="en" onclick="try{localStorage.setItem('jazyk','en')}catch{}">English</a>
 <label for="pw">Heslo</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" required>
 <label class="chk"><input id="eye" type="checkbox">Ukázať heslo</label>
 <button class="go" id="gb">Otvoriť</button><div id="gm" role="status"></div><div id="ask" hidden><p>Nemáš heslo? Napíš správcovi, pošle ti ho e-mailom.</p><a class="b" id="am">Požiadať o heslo</a><p id="at"></p></div></form></div>
@@ -137,7 +139,7 @@ $('gf').onsubmit=async e=>{e.preventDefault();$('gb').disabled=true;say('Overuje
 }
 </script>
 <header><div class="wrap">
-<h1><span class="mark" aria-hidden="true"></span>Turistický plánovač</h1>
+<h1><span class="mark" aria-hidden="true"></span>Turistický plánovač</h1><a class="lang" href="en.html" lang="en" onclick="try{localStorage.setItem('jazyk','en')}catch{}">English</a>
 </div>
 <div id="stage">
 <div id="tip">Ťukni do mapy a vyber štart, cieľ alebo bod po ceste.</div>
@@ -172,7 +174,10 @@ $('gf').onsubmit=async e=>{e.preventDefault();$('gb').disabled=true;say('Overuje
   <div class="nums" id="nums"></div>
   <svg id="prof" role="img" aria-label="Výškový profil trasy"></svg>
   <div class="dim" id="ptxt">Prejdi prstom po profile a miesto sa ukáže na mape.</div>
-  <div class="btns"><button class="b main" id="gpx">Stiahnuť do Garminu (GPX)</button><button class="b" id="alt">Ukázať inú trasu</button></div>
+  <div class="btns"><button class="b main" id="gpx">Stiahnuť do Garminu (GPX)</button><button class="b" id="kruh">Poslať do Kruhu</button><button class="b" id="alt">Ukázať inú trasu</button></div>
+  <div class="dim" id="km" role="status"></div>
+  <details id="kd"><summary>Prepojenie s Kruhom</summary><form id="kf" autocomplete="off"><label for="ka">Adresa appky Kruh</label><input id="ka" inputmode="url" autocapitalize="none" placeholder="https://kruh-123.europe-west1.run.app">
+  <div class="btns"><button class="b">Uložiť adresu</button></div></form><p class="dim">Adresa sa vyplní sama, keď plánovač otvoríš z Kruhu.</p></details>
   <form id="sf" autocomplete="off"><label for="sn">Názov trasy</label><input id="sn" maxlength="80" required>
   <div class="btns"><button class="b" id="sb">Uložiť trasu</button><button type="button" class="b" id="sc" hidden>Uložiť ako novú</button></div><div id="sm" class="dim" role="status"></div></form>
   <h3 style="margin:22px 0 0">Otvoriť trasu inde</h3>
@@ -319,7 +324,7 @@ for(const id of ['from','via','to']){
     t=setTimeout(async()=>{try{const r=await search(q);if(my!==k)return;
       box.innerHTML=r.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.n)}<small>${esc(x.d)}</small></button>`).join('')||'<button type="button">Nič sa nenašlo</button>';box.hidden=false;
       box.onclick=e=>{const b=e.target.closest('button');box.hidden=true;const x=r[b?.dataset.i];if(x){k++;if(id==='via'){V.push(x);$('via').value=''}else P[id]=x;next();show();map.setView([x.c[1],x.c[0]],14);auto()}};
-    }catch{}},350)});
+    }catch{if(my===k){box.innerHTML='<button type="button">Našepkávač teraz nejde. Dopíš názov a ťukni na Nájsť trasu.</button>';box.onclick=()=>{box.hidden=true};box.hidden=false}}},350)});
   $(id).addEventListener('blur',()=>setTimeout(()=>{if(!box.contains(document.activeElement))box.hidden=true},250));
 }
 
@@ -553,6 +558,51 @@ $('gpx').onclick=$('gex').onclick=async()=>{
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
+/* ---------- prepojenie s appkou Kruh ----------
+   Trasa sa prenáša v odkaze za # (na server sa neposiela): base64url(JSON), v=1, n názov, g súradnice a e výšky
+   (encoded polyline), km, up, dn, h, d deň, t čas, s zastávky. Rovnaký formát používa Kruh, súbor route.ts. */
+let kruh='';try{kruh=localStorage.getItem('kruh')||''}catch{}
+const kruhUrl=x=>{x=x.trim();if(!x)return'';try{const u=new URL(x.includes('://')?x:'https://'+x);return u.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(u.hostname)&&u.protocol==='http:'?u.origin:''}catch{return''}};
+const kruhSet=u=>{kruh=u;$('ka').value=u;try{localStorage.setItem('kruh',u)}catch{}};
+const ints=a=>a.map(n=>{let v=n<0?~(n<<1):n<<1,o='';for(;v>=32;v>>>=5)o+=String.fromCharCode((32|v&31)+63);return o+String.fromCharCode(v+63)}).join('');
+const unints=t=>{const o=[];let c=0,k=0;for(const x of t){const b=x.charCodeAt(0)-63;if(b<0||b>63||k>30)throw Error();c|=(b&31)<<k;k+=5;if(b<32){o.push(c&1?~(c>>1):c>>1);c=k=0}}if(k)throw Error();return o};
+/* vynechá body, ktoré čiaru ani výškový profil nezmenia o viac než pár metrov */
+function thin(c,max=2000){
+  const f=Math.cos(c[0][1]*Math.PI/180)*111320,q=c.map(p=>[p[0]*f,p[1]*110540,p[2]??0]);
+  for(let tol=4;;tol*=1.6){const on=new Uint8Array(c.length);on[0]=on[c.length-1]=1;const st=[[0,c.length-1]];
+    while(st.length){const[i,j]=st.pop(),A=q[i],d=[0,1,2].map(k=>q[j][k]-A[k]),l=d[0]**2+d[1]**2+d[2]**2;let far=tol*tol,at=-1;
+      for(let m=i+1;m<j;m++){const x=q[m][0]-A[0],y=q[m][1]-A[1],z=q[m][2]-A[2],t=l?Math.max(0,Math.min(1,(x*d[0]+y*d[1]+z*d[2])/l)):0,e=(x-t*d[0])**2+(y-t*d[1])**2+(z-t*d[2])**2;if(e>far){far=e;at=m}}
+      if(at>0){on[at]=1;st.push([i,at],[at,j])}}
+    const o=c.filter((p,i)=>on[i]);if(o.length<=max)return o}
+}
+function pack(){
+  const g=[],e=[];let a=0,b=0,h=0;for(const p of thin(R.c)){const y=Math.round(p[1]*1e5),x=Math.round(p[0]*1e5),z=Math.round(p[2]??0);g.push(y-a,x-b);e.push(z-h);a=y;b=x;h=z}
+  const s=R.file?[]:[P.from,...V,P.to,...($('back').checked?[P.from]:[])].map(p=>p.n);
+  const j={v:1,n:R.name,g:ints(g),e:ints(e),km:+R.len.toFixed(2),up:Math.round(R.up),dn:Math.round(R.down),h:+R.h.toFixed(2),d:$('day').value,t:$('time').value,s};
+  let t='';for(const x of new TextEncoder().encode(JSON.stringify(j)))t+=String.fromCharCode(x);
+  return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+$('ka').value=kruh;
+$('kf').onsubmit=e=>{e.preventDefault();const u=kruhUrl($('ka').value);if(!u&&$('ka').value.trim()){$('km').textContent='Toto nie je platná adresa. Má začínať https://';return}kruhSet(u);$('kd').open=false;$('km').textContent=u?'Adresa Kruhu je uložená. Teraz ťukni na Poslať do Kruhu.':'Prepojenie s Kruhom je zrušené.'};
+$('kruh').onclick=()=>{
+  $('km').textContent='';if(!R)return;
+  if(R.key!==key(now())){$('km').textContent='Body sa zmenili. Počkaj na výpočet trasy alebo ťukni na Nájsť trasu.';return}
+  if(!kruh){$('kd').open=true;$('ka').focus();$('km').textContent='Najprv vyplň adresu appky Kruh. Stačí raz.';return}
+  const u=kruh+'/#trasa='+pack(),w=window.open(u,'_blank');if(w)w.opener=null;else location.href=u;
+};
+/* odkaz z Kruhu: #kruh=adresa a prípadne #trasa=… na zobrazenie */
+function fromKruh(){
+  const q=new URLSearchParams(location.hash.slice(1)),u=kruhUrl(q.get('kruh')||''),raw=q.get('trasa');if(!u&&!raw)return;
+  history.replaceState(null,'',location.pathname+location.search);if(u)kruhSet(u);if(!raw)return;
+  try{
+    const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0)))),g=unints(j.g),e=j.e?unints(j.e):[],c=[];let a=0,b=0,h=0;
+    if(j.v!==1||g.length<4||g.length%2||e.length&&e.length!==g.length/2)throw Error();
+    for(let i=0;i<g.length/2;i++){a+=g[2*i];b+=g[2*i+1];h+=e[i]||0;if(Math.abs(a)>9e6||Math.abs(b)>18e6)throw Error();c.push([b/1e5,a/1e5,h])}
+    $('clr').click();mode=null;if(j.d>=$('day').min&&j.d<=$('day').max){$('day').value=j.d;picked=true}if(/^\d\d:\d\d$/.test(j.t))$('time').value=j.t;
+    hold=true;const my=++run;showFile(my,c,String(j.n||'Trasa z Kruhu').slice(0,120)).catch(()=>{}).finally(()=>{if(my===run){hold=false;record()}});
+  }catch{$('msg').className='err';$('msg').textContent='Trasu z Kruhu sa nepodarilo prečítať.'}
+}
+addEventListener('hashchange',fromKruh);
 /* krajina a časové pásmo podľa miesta: určujú mapy, tiesňové číslo a miestny čas */
 const country=async c=>{try{const j=await get(`https://photon.komoot.io/reverse?lat=${c[1]}&lon=${c[0]}&radius=30&limit=1`);return(j.features[0]?.properties.countrycode||'').toLowerCase()}catch{return''}};
 const zone=async c=>{try{return(await get(`https://api.open-meteo.com/v1/forecast?latitude=${c[1].toFixed(3)}&longitude=${c[0].toFixed(3)}&current=temperature_2m&timezone=auto&forecast_days=1`)).timezone||''}catch{return''}};
@@ -666,7 +716,7 @@ if(SR){
   $('talk').hidden=false;$('talk').onclick=()=>listen($('talk'),'sk-SK','Povedz napríklad: z Hrebienka na Téryho chatu cez Zamkovského chatu.',spoken);
   document.querySelectorAll('.mic').forEach(b=>{b.hidden=false;b.onclick=()=>{const l=LANG[cc]||'sk-SK';let n='';try{n=new Intl.DisplayNames('sk',{type:'language'}).of(l.slice(0,2))}catch{}listen(b,l,'Povedz názov miesta'+(l==='sk-SK'?'.':' (počúvam jazyk: '+n+').'),t=>spokenOne(b.dataset.f,t))}});
 }
-list();{let k;try{k=localStorage.getItem('oblast')}catch{}setRegion(k||'sk');resume()}
+list();{let k;try{k=localStorage.getItem('oblast')}catch{}setRegion(k||'sk');resume();fromKruh()}
 }
 </script>
 </body>
