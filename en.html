@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en" class="locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{if(0)0}catch{}</script>
+<title>Hike Planner</title>
+<meta name="theme-color" content="#f6c700">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15140f);--ink:light-dark(#17150f,#f4f0e2);--dim:light-dark(#5f5a4b,#b5ae9a);--line:light-dark(#dcd7c6,#3a372c);--sign:#f6c700;--red:light-dark(#c8161d,#ff6a64);--soft:light-dark(#f6f3e8,#211f18)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{overscroll-behavior-y:contain}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif}
+h1,h2{line-height:1.1;margin:0;font-weight:800}
+h2{font-size:25px;margin-bottom:12px}
+p{margin:0 0 10px}
+a{color:inherit;text-underline-offset:3px}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #1c62c4;outline-offset:2px}
+.wrap{max-width:1080px;margin:auto;padding:0 16px}
+.dim{color:var(--dim);font-size:14px}
+section{padding:26px 0;border-top:1px solid var(--line)}
+
+header{background:var(--sign);color:#17150f;padding:14px 0 20px}
+#tip{max-width:1080px;margin:auto;padding:0 16px 10px;font-weight:600}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-bottom:12px}
+.pick button{height:52px;border:2px solid #17150f;border-radius:4px;background:#fff;color:#17150f;font-weight:600;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.pick button[aria-pressed=true]{background:#17150f;color:#fff}
+.pick i{font-style:normal;font-weight:800;font-size:15px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff}
+#area{margin-top:12px;padding:12px;border:2px solid #17150f;border-radius:4px}#area .b{margin-top:10px;border-color:#17150f}#adel{margin-top:10px;border-color:#17150f}
+#talk{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:4px;background:#17150f;color:#fff;font-weight:800;font-size:18px;cursor:pointer}
+#talk[hidden],.mic[hidden]{display:none}#talk.on,.mic.on{background:#c8161d;color:#fff}
+#vs{margin-top:8px;font-weight:600;overflow-wrap:anywhere}
+.mic{position:absolute;right:4px;top:25px;width:44px;height:40px;border:0;border-radius:4px;background:#fff;color:#17150f;display:grid;place-items:center;cursor:pointer}.f:has(.mic:not([hidden])) input{padding-right:52px}
+#myr{border:2px solid #17150f;border-radius:4px;padding:0 12px;margin:12px 0}
+#mys{justify-content:space-between}#mys::after{content:'▾'}#myr[open] #mys::after{content:'▴'}
+#myl{padding-bottom:10px}#myl .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:6px}
+#myl button{min-height:48px;border:2px solid #17150f;border-radius:4px;background:#fff;color:#17150f;padding:6px 12px;text-align:left;cursor:pointer;overflow-wrap:anywhere;font-weight:600}
+#myl small{display:block;font-weight:400;color:#5f5a4b}#myl [aria-current]{background:#17150f;color:#fff}#myl [aria-current] small{color:#ddd}
+#sf{display:block;margin-top:22px}#sf input{border-color:var(--ink)}#sm{margin-top:8px;min-height:1.5em}
+.lang{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:#17150f}
+.tools{margin:12px 0}.tools .b{border-color:#17150f}
+.pin{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;border:3px solid #fff;box-shadow:0 1px 5px #0009;color:#fff;font:800 16px Overpass,sans-serif}
+.pk{display:grid;gap:6px;width:170px}.pk button{min-height:44px;border:0;border-radius:4px;background:#17150f;color:#fff;font:600 16px Overpass,sans-serif}
+#chips .row{display:grid;grid-template-columns:28px minmax(0,1fr) 44px 44px 44px;gap:6px;align-items:center;margin-top:6px;overflow-wrap:anywhere}
+#chips .n{width:28px;height:28px;border-radius:50%;background:#1c62c4;color:#fff;font-weight:800;display:grid;place-items:center}
+#chips button{height:44px;border:2px solid #17150f;border-radius:4px;background:#fff;color:#17150f;font-size:20px;font-weight:800;padding:0;cursor:pointer}#chips button:disabled{opacity:.3}
+header h1{font-size:28px;display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.mark{width:30px;height:30px;flex:none;background:linear-gradient(#fff 33.3%,#c8161d 33.3% 66.6%,#fff 66.6%)}
+form{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+label{display:block;font-weight:600;font-size:14px}
+.f{position:relative}
+input,select{width:100%;height:48px;border:2px solid #17150f;border-radius:4px;background:#fff;color:#17150f;padding:0 12px;font-size:16px;color-scheme:light}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.sug{position:absolute;z-index:2000;left:0;right:0;top:100%;background:#fff;border:2px solid #17150f;border-top:0;max-height:290px;overflow:auto}
+.sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #ddd;background:#fff;padding:9px 12px;min-height:44px}
+.sug button:hover,.sug button:focus{background:#fff3b0}
+.sug small{display:block;color:#5f5a4b}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:16px}
+.chk input{width:22px;height:22px;flex:none}
+.go{height:52px;border:0;border-radius:4px;background:#17150f;color:#fff;font-weight:800;font-size:18px;cursor:pointer}
+.go:disabled{opacity:.6}
+@media(min-width:760px){form{grid-template-columns:repeat(3,minmax(0,1fr))}.opt,.go{align-self:end}}
+
+#mw{position:relative}
+#undo{top:62px}#undo:disabled{color:#8a8576;border-color:#8a8576;cursor:default}
+#full{top:10px}
+#full,#undo{position:absolute;z-index:1000;right:10px;min-height:44px;padding:4px 14px;border:2px solid #17150f;border-radius:4px;background:#fff;color:#17150f;font-weight:600;cursor:pointer}
+#mini{position:absolute;z-index:1000;left:10px;bottom:46px;background:#17150f;color:#fff;font-weight:600;padding:6px 12px;border-radius:4px}
+.max{overflow:hidden}
+.max #stage{position:fixed;inset:0;z-index:3000;background:var(--sign);display:flex;flex-direction:column;padding-top:max(10px,env(safe-area-inset-top))}
+.max #stage>*{flex:none;width:100%}.max #mw{flex:1!important;min-height:0}.max #map{height:100%}
+#map{height:66vh;min-height:320px;background:var(--soft);z-index:0}
+#msg{padding:12px 0;font-weight:600}
+#msg.err{color:var(--red)}
+.nums{margin-top:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.nums b{display:block;font-size:32px;line-height:1.1;font-weight:800}
+@media(min-width:620px){.nums{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#prof{display:block;width:100%;height:150px;margin-top:18px;touch-action:pan-y}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.b{min-height:46px;padding:8px 16px;border:2px solid var(--ink);border-radius:4px;background:none;font-weight:600;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.b.main{background:var(--sign);border-color:#17150f;color:#17150f;font-weight:800}
+.warn{margin:0;padding:0;list-style:none}
+.warn li{background:light-dark(#fde8e6,#43201d);padding:10px 14px;margin-bottom:8px;border-radius:4px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+thead th{font-size:14px}
+@media(max-width:600px){table{font-size:14px}th,td{padding:9px 3px}}
+.lvl{display:flex;gap:16px;align-items:center;margin-bottom:12px}
+.lvl b{flex:none;width:68px;height:68px;display:grid;place-items:center;font-size:40px;font-weight:800;color:#17150f;border-radius:4px}
+ul.news{padding:0;margin:0 0 12px;list-style:none}
+ul.news li{padding:9px 0;border-bottom:1px solid var(--line)}
+details{margin:10px 0}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.sos{background:#c8161d;color:#fff;padding:16px;border-radius:4px}
+.sos a{font-size:32px;font-weight:800;margin-right:18px}
+ol{padding-left:22px}
+</style>
+</head>
+<body>
+<style>
+#gate{position:fixed;inset:0;z-index:5000;background:#f6c700;color:#17150f;display:grid;place-items:center;padding:24px;overflow:auto}
+#gate form{display:block;width:100%;max-width:360px}
+#gate h1{font-size:32px;margin-bottom:18px;display:flex;gap:12px;align-items:center}
+#gate .go{width:100%;margin-top:12px}
+#ask .b{width:100%;justify-content:center;border-color:#17150f}#at{margin-top:8px;overflow-wrap:anywhere;user-select:all}
+#gm{min-height:1.5em;margin-top:12px;font-weight:600}
+.locked,.locked body{overflow:hidden}
+.locked body>:not(#gate){visibility:hidden}
+html:not(.locked) #gate{display:none}
+</style>
+<div id="gate"><form id="gf"><h1><span class="mark" aria-hidden="true"></span>Hike Planner</h1><a class="lang" href="index.html" lang="sk" onclick="try{localStorage.setItem('jazyk','sk')}catch{}">Slovensky</a>
+<label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" autocapitalize="none" required>
+<label class="chk"><input id="eye" type="checkbox">Show password</label>
+<button class="go" id="gb">Open</button><div id="gm" role="status"></div><div id="ask" hidden><p>No password? Write to the owner, who will reply by email.</p><a class="b" id="am">Request a password</a><p id="at"></p></div></form></div>
+<script>
+/* Zámok: heslo.json obsahuje iba soľ a kontrolný odtlačok, nie samotné heslo. Mení sa cez heslo.html. */
+{
+const $=i=>document.getElementById(i),say=t=>{$('gm').textContent=t},hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const sha=async t=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)));
+const derive=async(p,c)=>hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(c.sol),iterations:c.kola},await crypto.subtle.importKey('raw',new TextEncoder().encode(p.trim().normalize('NFC')),'PBKDF2',false,['deriveBits']),256));
+const load=async()=>{const q=await fetch('heslo.json?t='+Date.now(),{cache:'no-store'});if(q.status===404)return{};if(!q.ok)throw 0;const c=await q.json();
+  if(/^[^\s@?&<>"]+@[^\s@?&<>"]+\.[^\s@?&<>"]+$/.test(c.mail||'')){$('at').textContent=c.mail;$('am').href='mailto:'+encodeURIComponent(c.mail).replace('%40','@')+'?subject='+encodeURIComponent('Password request – Hike Planner')+'&body='+encodeURIComponent('Hello,\r\n\r\nplease could you send me the password for Hike Planner?\r\n\r\nMy name: ');$('ask').hidden=false}
+  return c};
+const open=()=>{document.documentElement.classList.remove('locked');$('pw').value='';dispatchEvent(new Event('resize'))};
+const unset='No password has been set yet. The owner sets it on the page heslo.html.',off='The password could not be checked. Check your connection and try again.';
+$('eye').onchange=e=>{$('pw').type=e.target.checked?'text':'password'};
+(async()=>{try{const c=await load();if(!c.odtlacok)return say(unset);let k;try{k=localStorage.getItem('kluc')}catch{}if(!k)return;if(await sha(k)===c.odtlacok)open();else say('The password has changed. Ask the owner for the new one.')}catch{say(off)}})();
+$('gf').onsubmit=async e=>{e.preventDefault();$('gb').disabled=true;say('Checking…');
+  try{const c=await load();if(!c.odtlacok)say(unset);else{const k=await derive($('pw').value,c);if(await sha(k)===c.odtlacok){try{localStorage.setItem('kluc',k)}catch{}say('');open()}else say('Wrong password.')}}catch{say(off)}
+  $('gb').disabled=false};
+}
+</script>
+<header><div class="wrap">
+<h1><span class="mark" aria-hidden="true"></span>Hike Planner</h1><a class="lang" href="index.html" lang="sk" onclick="try{localStorage.setItem('jazyk','sk')}catch{}">Slovensky</a>
+</div>
+<div id="stage">
+<div id="tip">Tap the map to choose your start, finish or a point on the way.</div>
+<div class="wrap pick" role="group" aria-label="What you are choosing on the map"><button type="button" data-m="from"><i style="background:#1b7a35">A</i>Start</button><button type="button" data-m="via"><i style="background:#1c62c4">+</i>Via</button><button type="button" data-m="to"><i style="background:#c8161d">B</i>Finish</button></div>
+<div id="mw"><div id="map" aria-label="Route map"></div><button type="button" id="undo" disabled>↶ Undo</button><button type="button" id="full" aria-pressed="false">Full screen</button><div id="mini" hidden></div></div>
+</div>
+<div class="wrap"><div class="two" style="margin-top:12px"><div><label for="reg">Area</label><select id="reg"></select></div><div><label for="base">Map</label><select id="base"></select></div></div>
+<div id="area" hidden>
+  <div class="f"><label for="aq">Country, mountain range, park or town</label><input id="aq" placeholder="e.g. Dolomites, Patagonia, Madeira"><div class="sug" id="as" hidden></div></div>
+  <button type="button" class="b" id="ahere">Save what is on the map now</button></div>
+<button type="button" class="b" id="adel" hidden>Remove this area from the list</button>
+<div class="btns tools"><button type="button" class="b" id="gps">My location</button><button type="button" class="b" id="clr">Clear points</button><button type="button" class="b" id="imp">Open GPX</button><input type="file" id="gf2" hidden aria-label="GPX file"></div>
+<button type="button" id="talk" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Speak your route</span></button><div id="vs" role="status" hidden></div>
+<details id="myr"><summary id="mys">My routes</summary><div id="myl"></div></details>
+<form id="form" autocomplete="off">
+  <div class="f"><label for="from">From</label><input id="from" placeholder="e.g. Štrbské Pleso" required><button type="button" class="mic" data-f="from" aria-label="Speak the start" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="sug" hidden></div></div>
+  <div class="f"><label for="via">Via (optional)</label><input id="via" placeholder="hut, pass, summit"><button type="button" class="mic" data-f="via" aria-label="Speak a via point" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="sug" hidden></div><div id="chips"></div></div>
+  <div class="f"><label for="to">To</label><input id="to" placeholder="e.g. Popradské pleso" required><button type="button" class="mic" data-f="to" aria-label="Speak the finish" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div class="sug" hidden></div></div>
+  <div class="two"><div><label for="day">Day</label><input id="day" type="date" required></div><div><label for="time">Start time</label><input id="time" type="time" value="08:00" required></div></div>
+  <div class="two opt"><div><label for="pace">Pace</label><select id="pace"><option value="1.35">slow</option><option value="1" selected>normal</option><option value="0.8">fast</option></select></div><label class="chk" style="align-self:end"><input id="back" type="checkbox">and back</label></div>
+  <label class="chk opt"><input id="stick" type="checkbox" checked>Prefer marked trails</label>
+  <button class="go" id="go">Find route</button>
+</form></div></header>
+
+<main class="wrap">
+<div id="msg" role="status"></div>
+
+<div id="out" hidden>
+<section style="border:0;padding-top:4px">
+  <h2 id="name"></h2>
+  <ul class="warn" id="warn"></ul>
+  <div class="nums" id="nums"></div>
+  <svg id="prof" role="img" aria-label="Elevation profile of the route"></svg>
+  <div class="dim" id="ptxt">Slide your finger along the profile to see the spot on the map.</div>
+  <div class="btns"><button class="b main" id="gpx">Download for Garmin (GPX)</button><button class="b" id="kruh">Send to Kruh</button><button class="b" id="alt">Show another route</button></div>
+  <div class="dim" id="km" role="status"></div>
+  <details id="kd"><summary>Link with Kruh</summary><form id="kf" autocomplete="off"><label for="ka">Address of the Kruh app</label><input id="ka" inputmode="url" autocapitalize="none" placeholder="https://kruh-123.europe-west1.run.app">
+  <div class="btns"><button class="b">Save address</button></div></form><p class="dim">The address fills in by itself when you open the planner from Kruh.</p></details>
+  <form id="sf" autocomplete="off"><label for="sn">Route name</label><input id="sn" maxlength="80" required>
+  <div class="btns"><button class="b" id="sb">Save route</button><button type="button" class="b" id="sc" hidden>Save as new</button></div><div id="sm" class="dim" role="status"></div></form>
+  <h3 style="margin:22px 0 0">Open the route elsewhere</h3>
+  <div class="btns"><a class="b" id="goog" target="_blank" rel="noopener">Google Maps</a><button class="b" id="gex">Garmin Explore (GPX)</button><a class="b" href="https://www.oma.sk/" target="_blank" rel="noopener">oma.sk</a></div>
+  <p class="dim" style="margin-top:8px">Google works out its own route between your points, which may leave the marked trail. Garmin Explore gets exactly this route. The oma.sk button only opens its home page.</p>
+  <details><summary>How to get the route onto your watch</summary>
+  <ol><li>Tap “Download for Garmin” and open the file in, or share it to, the Garmin Connect app.</li><li>Save it in Garmin Connect as a hiking course.</li><li>Open Training & Planning → Courses, choose it and tap Send to Device.</li><li>On the watch, start Hike → Navigation → Courses.</li></ol>
+  <p class="dim">Your watch must support courses. Menu names can differ slightly between models.</p></details>
+</section>
+<section><h2>Weather at the highest point</h2><div id="wx"></div></section>
+<section id="hzs"><h2>Slovak Mountain Rescue (HZS)</h2><div id="ava"></div><h3 id="nh">Conditions and warnings (in Slovak)</h3><div id="news"></div>
+  <div class="sos"><div>Mountain rescue emergency</div><a href="tel:153">153</a><a href="tel:18300">18 300</a><a href="tel:112">112</a></div></section>
+<section id="abroad" hidden><h2>Safety</h2><ul class="news" id="al"></ul><p>Warnings and closures are not loaded for this country. Check local sources before you go.</p><div class="sos"><div>Emergency call</div><span id="at2"></span></div></section>
+</div>
+<section class="dim">Routes: BRouter and OpenStreetMap. Maps: Freemap Slovakia, GKÚ and NLC, OpenTopoMap, USGS, trail marks by Waymarked Trails. Weather: Open-Meteo (DWD ICON, ECMWF, NOAA GFS) and MET Norway. Avalanches: SLP HZS via EAWS. Warnings: hzs.sk. This app is an aid, not a substitute for judgement: closures and signs on the ground always come first.</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pad=n=>String(n).padStart(2,'0');
+/* Z = časové pásmo miesta túry; všetky časy sa zobrazujú v ňom */
+let Z='Europe/Bratislava';
+const parts=(d,z=Z)=>Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:z,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d).map(p=>[p.type,p.value]));
+const iso=d=>{const p=parts(d);return p.year+'-'+p.month+'-'+p.day};
+const hm=d=>{const p=parts(d);return p.hour+':'+p.minute};
+const zoned=(day,time)=>{const w=Date.parse(day+'T'+time+':00Z'),off=t=>{const p=parts(new Date(t));return Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`)-t};let t=w-off(w);return new Date(w-off(t))};
+const dur=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+pad(m%60)+' min'};
+const num=(x,d=0)=>x.toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+const get=async(u,text)=>{const r=await fetch(u,{signal:AbortSignal.timeout?.(30000)});if(!r.ok)throw Error((await r.text()).slice(0,200)||r.status);return text?r.text():r.json()};
+
+/* ---------- mapa ---------- */
+const map=L.map('map').setView([48.95,19.7],8);
+const hd=devicePixelRatio>1?'@2x':'',osm='© OpenStreetMap contributors',fm=', Freemap Slovakia (CC-BY-SA)';
+const marks=()=>L.tileLayer('https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png',{maxZoom:19,maxNativeZoom:18,attribution:'Waymarked Trails'});
+/* Predvolené krajiny: [názov, [šírka, dĺžka], priblíženie]. Vlastné oblasti sa ukladajú v telefóne. */
+const LAND={sk:['Slovakia',[48.95,19.7],8],cz:['Czechia',[49.8,15.5],7],pl:['Poland',[49.6,20],8],hu:['Hungary',[47.2,19.4],7],at:['Austria',[47.4,13.3],7],si:['Slovenia',[46.15,14.8],8],it:['Italy',[44,11.5],6],ch:['Switzerland',[46.8,8.2],7],de:['Germany',[49.5,10.8],6],fr:['France',[45.5,5],6],es:['Spain',[40.3,-3.7],6],hr:['Croatia',[45,16],7],ro:['Romania',[45.8,25],7],bg:['Bulgaria',[42.5,25],7],no:['Norway',[62,9.5],6],us:['USA',[39.5,-106],5],mx:['Mexico',[19.4,-99],7]};
+/* Mapa Freemap Outdoor pokrýva Európu */
+const EU='ad al at ba be bg ch cz de dk ee es fi fr gb gr hr hu ie it li lt lu lv me mk mt nl no pl pt ro rs se si sk sm xk'.split(' ');
+const TEL={cz:['1210','112'],pl:['985','601100300','112'],at:['140','112'],ch:['1414','112'],no:['113','112'],us:['911'],mx:['911'],ca:['911']};
+for(const c of 'be bg de dk ee es fi fr gr hr hu ie it li lt lu lv mt nl pt ro se si ad sm is gb cy'.split(' '))TEL[c]=['112'];
+const LINKS={mx:[['SMN forecasts and warnings','https://smn.conagua.gob.mx/'],['Popocatépetl volcano status (CENAPRED)','https://www.gob.mx/cenapred']],
+  us:[['Avalanche reports','https://avalanche.org/'],['NWS weather warnings','https://www.weather.gov/'],['National park closures','https://www.nps.gov/']]};
+let RK='sk',cc='sk',mine=[];
+try{const m=JSON.parse(localStorage.getItem('oblasti')||'[]');if(Array.isArray(m))mine=m.filter(a=>a&&typeof a.n==='string'&&Array.isArray(a.v)&&a.v.length===3&&a.v.every(Number.isFinite))}catch{}
+const inEU=()=>{const p=map.getCenter();return p.lat>34.5&&p.lng>-11&&p.lng<45};
+const mapsFor=c=>[...(c==='us'?['usgs']:[]),...(EU.includes(c)&&inEU()?['outdoor']:[]),...(c==='sk'?['oma','foto']:[]),'topo','osm'];
+const land=c=>{try{return LAND[c]?.[0]||new Intl.DisplayNames('en',{type:'region'}).of(c.toUpperCase())}catch{return''}};
+const BASE={
+  usgs:['USGS topographic',()=>[L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,attribution:'U.S. Geological Survey'}),marks()]],
+  outdoor:['Hiking, detailed (Freemap)',()=>[L.tileLayer('https://outdoor.tiles.freemap.sk/{z}/{x}/{y}'+hd,{maxZoom:19,attribution:osm+fm})]],
+  oma:['Hiking, classic (Freemap)',()=>[L.tileLayer('https://tile.freemap.sk/T/{z}/{x}/{y}.jpeg',{maxZoom:19,maxNativeZoom:16,attribution:osm+fm})]],
+  foto:['Aerial with trails (Slovakia)',()=>[L.tileLayer('https://ofmozaika.tiles.freemap.sk/{z}/{x}/{y}.jpg',{maxZoom:19,attribution:'Orthophoto of Slovakia © GKÚ, NLC, Freemap Slovakia'}),marks()]],
+  topo:['Topographic (OpenTopoMap)',()=>[L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:19,maxNativeZoom:17,attribution:osm+', SRTM, OpenTopoMap (CC-BY-SA)'}),marks()]],
+  osm:['Basic with roads (OpenStreetMap)',()=>[L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:osm}),marks()]]};
+let layers=[];
+const setBase=k=>{layers.forEach(l=>l.remove());layers=BASE[k][1]();layers.forEach(l=>l.addTo(map));$('base').value=k;try{localStorage.setItem('mapa-'+cc,k)}catch{}};
+$('base').onchange=e=>setBase(e.target.value);
+let line=null,dot=null,R=null,alt=0,run=0;
+let mode='from';
+const P={from:null,to:null},V=[],pins=[];
+const nice=c=>'Point '+num(c[1],4)+' / '+num(c[0],4);
+/* meno najbližšieho miesta do 150 m, inak súradnice */
+const label=async c=>{try{const j=await Promise.race([get(`https://photon.komoot.io/reverse?lat=${c[1]}&lon=${c[0]}&radius=0.3&limit=5`),new Promise((_,x)=>setTimeout(x,3000))]);
+  const h=j.features.filter(f=>f.properties.name&&f.properties.osm_key!=='highway'&&dist(f.geometry.coordinates,c)<150)[0];return h?h.properties.name:nice(c)}catch{return nice(c)}};
+function show(){
+  $('from').value=P.from?.n??$('from').value;$('to').value=P.to?.n??$('to').value;
+  $('chips').innerHTML=V.map((v,i)=>`<div class="row"><span class="n">${i+1}</span><span>${esc(v.n)}</span><button type="button" data-a="-1" data-i="${i}" aria-label="Move earlier: ${esc(v.n)}" ${i?'':'disabled'}>↑</button><button type="button" data-a="1" data-i="${i}" aria-label="Move later: ${esc(v.n)}" ${i<V.length-1?'':'disabled'}>↓</button><button type="button" data-a="0" data-i="${i}" aria-label="Remove: ${esc(v.n)}">×</button></div>`).join('');
+  pins.splice(0).forEach(m=>m.remove());
+  const put=(p,t,col)=>{if(!p)return;const m=L.marker([p.c[1],p.c[0]],{draggable:true,autoPan:true,icon:L.divIcon({className:'',html:`<div class="pin" style="background:${col}">${t}</div>`,iconSize:[34,34],iconAnchor:[17,17]})}).addTo(map);
+    m.on('dragend',async()=>{const q=m.getLatLng();p.c=[q.lng,q.lat];p.n=nice(p.c);p.n=await label(p.c);show();auto()});pins.push(m)};
+  put(P.from,'A','#1b7a35');V.forEach((v,i)=>put(v,i+1,'#1c62c4'));put(P.to,'B','#c8161d');
+  record();
+  $('tip').textContent=R?.file&&!mode?'Showing the GPX route you opened.':mode==='from'?'Tap the map where you want to start.':mode==='to'?'Tap the map where you want to finish.':mode==='via'?'Tap each place you want to pass. Tap Via again when done.':'Drag a point to move it. Choose Start, Via or Finish to add another.';
+  document.querySelectorAll('.pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+}
+/* ---------- krok späť a rozrobená trasa, ktorá prežije obnovenie stránky ---------- */
+const past=[],owner=new Map();let sid=0,hold=false,tick=0;
+const copy=p=>p&&({n:p.n,c:[...p.c]});
+const snap=()=>({sid,from:copy(P.from),to:copy(P.to),v:V.map(copy),back:$('back').checked,stick:$('stick').checked,alt,file:R?.file?{c:R.c,n:R.name}:null});
+const same=(a,b)=>a.file?.c===b.file?.c&&JSON.stringify([a.from?.c,a.to?.c,a.v.map(p=>p.c),a.back,a.stick,a.alt])===JSON.stringify([b.from?.c,b.to?.c,b.v.map(p=>p.c),b.back,b.stick,b.alt]);
+const record=()=>{clearTimeout(tick);tick=setTimeout(()=>{if(hold)return;const x=snap(),l=past.at(-1);
+  if(l&&same(l,x))past[past.length-1]=x;else{past.push(x);if(past.length>60)past.shift()}
+  $('undo').disabled=past.length<2;draft()},0)};
+const draft=()=>{try{const x=past.at(-1);if(!x)return;
+  if(!x.from&&!x.to&&!x.v.length&&!x.file)return localStorage.removeItem('koncept');
+  localStorage.setItem('koncept',JSON.stringify({...x,cur,day:picked?$('day').value:'',time:$('time').value,pace:$('pace').value,sn:$('sn').value!==$('sn').dataset.auto?$('sn').value:''}))}catch{}};
+function restore(x){
+  run++;line?.remove();dot?.remove();line=dot=R=null;$('out').hidden=$('mini').hidden=true;$('go').disabled=false;$('msg').className='';$('msg').textContent='';
+  P.from=copy(x.from);P.to=copy(x.to);V.splice(0,V.length,...x.v.map(copy));for(const i of ['from','via','to'])$(i).value='';
+  $('back').checked=x.back;$('stick').checked=x.stick;alt=x.alt;mode=x.file||P.from&&P.to?null:P.from?'to':'from';
+  if(x.file){hold=true;const my=run;showFile(my,x.file.c,x.file.n).catch(()=>{}).finally(()=>{if(my===run){hold=false;record()}})}
+  else{hold=false;show();if(P.from&&P.to)plan()}
+}
+$('undo').onclick=()=>{if(past.length<2)return;past.pop();const x=past.at(-1);if(x.sid!==sid){sid=x.sid;$('sn').value='';cur=owner.get(sid)??null;trips2()}$('undo').disabled=past.length<2;restore(x)};
+for(const i of ['day','time','pace','sn'])$(i).addEventListener('change',()=>{if(i==='day')picked=true;draft()});
+function resume(){
+  let x;try{x=JSON.parse(localStorage.getItem('koncept'))}catch{}
+  const ok=p=>p===null||typeof p?.n==='string'&&p.c?.length===2&&p.c.every(Number.isFinite);
+  if(!x||!ok(x.from)||!ok(x.to)||!Array.isArray(x.v)||!x.v.every(p=>p&&ok(p))||x.file&&!(x.file.c?.length>1))return;
+  if(x.day&&x.day>=$('day').min&&x.day<=$('day').max){$('day').value=x.day;picked=true}
+  if(/^\d\d:\d\d$/.test(x.time))$('time').value=x.time;if(x.pace)$('pace').value=x.pace;if(!$('pace').value)$('pace').value='1';
+  cur=trips.some(t=>t.id===x.cur)?x.cur:null;owner.set(sid,cur);trips2();$('sn').value=x.sn||'';
+  const a=x.from||x.v[0]||x.to;if(a)map.setView([a.c[1],a.c[0]],13);
+  restore({...x,back:!!x.back,stick:x.stick!==false,alt:x.alt|0});
+}
+const auto=()=>{if(P.from&&P.to){alt=0;plan()}};
+document.querySelector('.pick').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(m){mode=mode===m?null:m;show()}};
+const next=()=>{if(mode!=='via')mode=!P.from?'from':!P.to?'to':null};
+async function setPoint(id,c){
+  const p={n:nice(c),c};if(id==='via')V.push(p);else P[id]=p;next();show();
+  const n=await label(c);if(p.n!==n){p.n=n;show()}auto();
+}
+map.on('click',e=>{
+  const c=[e.latlng.lng,e.latlng.lat];if(mode)return setPoint(mode,c);
+  const d=document.createElement('div');d.className='pk';
+  d.innerHTML='<button data-k="from">Start</button><button data-k="via">Via this point</button><button data-k="to">Finish</button>';
+  d.onclick=x=>{const k=x.target.dataset.k;if(k){map.closePopup();setPoint(k,c)}};
+  L.popup().setLatLng(e.latlng).setContent(d).openOn(map);
+});
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,a=+b.dataset.a,[v]=V.splice(i,1);if(a)V.splice(i+a,0,v);show();
+  if(a)($('chips').querySelector(`[data-i="${i+a}"][data-a="${a}"]:not(:disabled)`)||$('chips').querySelector(`[data-i="${i+a}"][data-a="${-a}"]`))?.focus({preventScroll:true});auto()};
+$('clr').onclick=()=>{run++;hold=false;sid++;cur=null;alt=0;$('sn').value='';$('back').checked=false;trips2();P.from=P.to=null;V.length=0;mode='from';for(const i of ['from','via','to'])$(i).value='';line?.remove();dot?.remove();line=dot=R=null;$('out').hidden=$('mini').hidden=true;$('go').disabled=false;$('msg').textContent='';show()};
+$('gps').onclick=()=>{const no=()=>{$('msg').className='err';$('msg').textContent='Your location could not be found. Allow it in the browser, or tap your start on the map.'};
+  if(!navigator.geolocation)return no();navigator.geolocation.getCurrentPosition(g=>{const c=[g.coords.longitude,g.coords.latitude];map.setView([c[1],c[0]],14);setPoint(mode||'from',c)},no,{enableHighAccuracy:true,timeout:15000})};
+
+/* ---------- našepkávač miest ---------- */
+const KIND={peak:'summit',saddle:'pass',alpine_hut:'mountain hut',wilderness_hut:'shelter',guidepost:'signpost',volcano:'volcano',lake:'lake',village:'village',town:'town',city:'city',hamlet:'hamlet',station:'station',stop:'stop',bus_stop:'bus stop',parking:'car park',restaurant:'restaurant',waterfall:'waterfall',castle:'castle'};
+let phDown=0,nomT=0;
+/* Nominatim je záloha, keď Photon nejde. Smie najviac 1 otázku za sekundu a nie na našepkávanie. */
+const nomi=async(q,x)=>{const w=nomT-Date.now();nomT=Math.max(Date.now(),nomT)+1100;if(w>0)await new Promise(z=>setTimeout(z,w));const b=/bbox=([-\d.,]+)/.exec(x)?.[1].split(',');
+  return(await get('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=7&addressdetails=1&accept-language=en'+(b?`&viewbox=${b[0]},${b[3]},${b[2]},${b[1]}`:'')+'&q='+encodeURIComponent(q))).filter(p=>p.name).map(p=>({geometry:{coordinates:[+p.lon,+p.lat]},properties:{name:p.name,osm_id:p.osm_id,osm_key:p.category,osm_value:p.type,city:p.address?.city||p.address?.town||p.address?.village,county:p.address?.county,state:p.address?.state,countrycode:p.address?.country_code||''}}))};
+const photon=async(q,x,ex)=>{if(!(ex&&Date.now()<phDown))try{return(await get('https://photon.komoot.io/api/?limit=7'+x+'&q='+encodeURIComponent(q))).features.filter(f=>f.properties.name)}catch(e){phDown=Date.now()+60000;if(!ex)throw e}return nomi(q,x)};
+/* najprv okolie toho, čo je na mape, potom celý svet */
+const search=async(q,ex)=>{const b=map.getBounds(),la=(b.getNorth()+b.getSouth())/2,lo=(b.getWest()+b.getEast())/2,h=Math.min(12,Math.max(2,(b.getNorth()-b.getSouth())*.6)),w=Math.min(18,Math.max(3.2,(b.getEast()-b.getWest())*.6)),cl=(x,m)=>Math.max(-m,Math.min(m,x)).toFixed(2);
+  const at=`&lat=${cl(la,85)}&lon=${cl(lo,180)}`+(cc==='sk'?'':'&osm_tag=!highway'),box=`&bbox=${cl(lo-w,180)},${cl(la-h,85)},${cl(lo+w,180)},${cl(la+h,85)}`;
+  let f=await photon(q,at+box,ex);if(f.length<3&&!(ex&&Date.now()<phDown)){const k=new Set(f.map(x=>x.properties.osm_id));f=f.concat((await photon(q,at,ex)).filter(x=>!k.has(x.properties.osm_id))).slice(0,7)}
+  return f.map(f=>({n:f.properties.name,k:f.properties.osm_key,c:f.geometry.coordinates,d:[KIND[f.properties.osm_value],f.properties.city||f.properties.county||f.properties.state,(f.properties.countrycode||'').toLowerCase()!==cc?land(f.properties.countrycode||''):''].filter(Boolean).join(', ')}))};
+for(const id of ['from','via','to']){
+  const box=$(id).parentNode.querySelector('.sug');let t,k=0;
+  $(id).addEventListener('input',()=>{if(id!=='via'&&P[id]){P[id]=null;const v=$(id).value;show();$(id).value=v}clearTimeout(t);const q=$(id).value.trim(),my=++k;box.hidden=true;if(q.length<3)return;
+    t=setTimeout(async()=>{try{const r=await search(q);if(my!==k)return;
+      box.innerHTML=r.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.n)}<small>${esc(x.d)}</small></button>`).join('')||'<button type="button">Nothing found</button>';box.hidden=false;
+      box.onclick=e=>{const b=e.target.closest('button');box.hidden=true;const x=r[b?.dataset.i];if(x){k++;if(id==='via'){V.push(x);$('via').value=''}else P[id]=x;next();show();map.setView([x.c[1],x.c[0]],14);auto()}};
+    }catch{if(my===k){box.innerHTML='<button type="button">Suggestions are unavailable. Type the full name and tap Find route.</button>';box.onclick=()=>{box.hidden=true};box.hidden=false}}},350)});
+  $(id).addEventListener('blur',()=>setTimeout(()=>{if(!box.contains(document.activeElement))box.hidden=true},250));
+}
+
+/* ---------- dátum ---------- */
+const dates=()=>{const n=Date.now(),D=864e5;$('day').min=iso(new Date(n));$('day').max=iso(new Date(n+6*D));const v=$('day').value;if(!(picked&&v>=$('day').min&&v<=$('day').max))$('day').value=iso(new Date(+parts(new Date(n)).hour>=9?n+D:n))};
+let picked=false;
+
+/* ---------- trasa ---------- */
+const dist=(a,b)=>{const r=Math.PI/180,x=(b[0]-a[0])*r*Math.cos((a[1]+b[1])/2*r),y=(b[1]-a[1])*r;return Math.hypot(x,y)*6371000};
+function parse(g){
+  const f=g.features[0],p=f.properties,c=f.geometry.coordinates,km=[0];
+  for(let i=1;i<c.length;i++)km[i]=km[i-1]+dist(c[i-1],c[i])/1000;
+  const len=+p['track-length']/1000,up=+p['filtered ascend'],down=Math.max(0,up-(c.at(-1)[2]-c[0][2]));
+  const h=p.messages?.[0]||[],iw=h.indexOf('WayTags'),id=h.indexOf('Distance');let all=0,mk=0,sac='';
+  const order=['hiking','mountain_hiking','demanding_mountain_hiking','alpine_hiking','demanding_alpine_hiking','difficult_alpine_hiking'];
+  for(const m of (p.messages||[]).slice(1)){const d=+m[id]||0,w=m[iw]||'';all+=d;if(/route_(hiking|foot)_\w+=/.test(w))mk+=d;const s=/sac_scale=(\w+)/.exec(w)?.[1];if(order.indexOf(s)>order.indexOf(sac))sac=s}
+  let hi=0;c.forEach((q,i)=>{if((q[2]??0)>(c[hi][2]??0))hi=i});
+  return{c,km,len,up,down,hi,marked:all?mk/all:null,sac:order.indexOf(sac)+1};
+}
+const walk=(r,k)=>{const a=r.len/4,b=r.up/300+r.down/500;return(Math.max(a,b)+Math.min(a,b)/2)*k};
+$('form').addEventListener('submit',e=>{e.preventDefault();alt=0;plan()});
+$('alt').onclick=()=>{alt=(alt+1)%4;plan()};
+
+/* ---------- moje trasy: uložené v telefóne ---------- */
+let trips=[],cur=null;
+try{const t=JSON.parse(localStorage.getItem('trasy')||'[]');if(Array.isArray(t))trips=t.filter(x=>x&&x.id&&typeof x.n==='string'&&(x.p?.length>1||x.c?.length>1))}catch{}
+const keep=()=>{try{localStorage.setItem('trasy',JSON.stringify(trips));return true}catch{return false}};
+const state=()=>({p:[P.from,...V,P.to].map(p=>p&&({n:p.n,c:p.c.map(q=>+q.toFixed(6))})),back:$('back').checked,stick:$('stick').checked,alt,pace:$('pace').value});
+const key=x=>x.c?'gpx'+x.pace:JSON.stringify([x.p.map(p=>p&&p.c),x.back,x.stick,x.alt,x.pace]);
+const now=()=>R?.file?{c:R.c,pace:$('pace').value}:state();
+const trip=()=>trips.find(t=>t.id===cur);
+function trips2(){
+  $('mys').textContent='My routes'+(trips.length?' ('+trips.length+')':'');
+  $('myl').innerHTML=trips.length?trips.map(t=>`<div class="row"><button type="button" data-o="${esc(t.id)}" ${t.id===cur?'aria-current="true"':''}>${esc(t.n)}<small>${num(+t.len||0,1)} km, +${num(+t.up||0)} m${t.c?', from GPX':''}</small></button><button type="button" data-x="${esc(t.id)}" aria-label="Delete ${esc(t.n)}">×</button></div>`).join(''):'<p>Nothing yet. Make a route and save it below the map.</p>';
+}
+function saveUi(fresh){const t=trip();if(fresh)$('sn').value=$('sn').dataset.auto=(t?.n||R.name).slice(0,80);$('sb').textContent=t?'Save changes':'Save route';$('sc').hidden=!t;$('sm').textContent=t?(key(t)===key(now())?'Route saved.':'Changes not saved yet.'):''}
+function store(asNew){
+  const n=$('sn').value.trim();if(!n||!R)return;
+  if(R.key!==key(now())){$('sm').textContent='The points have changed. Wait for the route or tap Find route.';return}
+  const old=asNew?null:trip(),x={...now(),id:old?.id||Date.now().toString(36),n,len:R.len,up:R.up};
+  if(x.c)x.c=x.c.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5),Math.round(p[2]*10)/10]);
+  const back=trips;trips=old?trips.map(t=>t.id===x.id?x:t):[x,...trips];
+  if(!keep()){trips=back;$('sm').textContent='Could not save: the app has no storage left on this phone. Delete an older route.';return}
+  navigator.storage?.persist?.().catch(()=>{});cur=x.id;owner.set(sid,cur);R.name=n;$('name').textContent=n;trips2();saveUi();$('sm').textContent='Saved. You will find it under My routes.';
+}
+$('sf').onsubmit=e=>{e.preventDefault();store(false)};
+$('sc').onclick=()=>{if($('sf').reportValidity())store(true)};
+$('myl').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.x){if(b.textContent==='×'){b.textContent='Delete?';setTimeout(()=>{if(b.isConnected)b.textContent='×'},4000);return}
+    trips=trips.filter(t=>t.id!==b.dataset.x);keep();if(cur===b.dataset.x){cur=null;if(R)saveUi()}trips2();return}
+  openTrip(trips.find(t=>t.id===b.dataset.o))};
+function openTrip(t){
+  if(!t)return;$('clr').click();cur=t.id;owner.set(sid,cur);mode=null;$('pace').value=t.pace||'1';$('myr').open=false;$('mw').scrollIntoView({block:'start'});trips2();
+  if(t.c){hold=true;const my=++run;showFile(my,t.c.map(p=>[...p]),t.n).catch(()=>{}).finally(()=>{if(my===run){hold=false;record()}});return}
+  const p=t.p.map(q=>({n:q.n,c:[...q.c]}));P.from=p[0];P.to=p.at(-1);V.push(...p.slice(1,-1));$('back').checked=!!t.back;$('stick').checked=!!t.stick;alt=t.alt||0;show();plan();
+}
+function finish(my){
+  R.t0=zoned($('day').value,$('time').value);R.h=walk(R,+$('pace').value);R.t1=new Date(+R.t0+R.h*36e5);R.w=[];
+  R.key=key(now());const nm=trip()?.n;if(nm)R.name=nm;
+  draw();saveUi(!$('sn').value||$('sn').value===$('sn').dataset.auto);weather(my);if(cc==='sk'){avalanche(my);news(my)}
+}
+/* ---------- načítanie cudzej GPX trasy ---------- */
+$('imp').onclick=()=>$('gf2').click();
+$('gf2').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importGpx(f)};
+async function showFile(my,c,name){
+  const km=[0];for(let i=1;i<c.length;i++)km[i]=km[i-1]+dist(c[i-1],c[i])/1000;
+  /* stúpanie s filtrom 10 m, aby ho nenafúkol šum GPS */
+  let up=0,down=0,ref=c[0][2],hi=0;c.forEach((p,i)=>{const q=p[2]-ref;if(q>=10){up+=q;ref=p[2]}else if(q<=-10){down-=q;ref=p[2]}if(p[2]>c[hi][2])hi=i});
+  await where(c[0]);if(my!==run)return;
+  R={c,km,len:km.at(-1),up,down,hi,marked:null,sac:0,air:Infinity,name,file:true};
+  finish(my);R.w.unshift('This route comes from a file. The app does not check that it is marked, open or passable.');warn();show();
+}
+async function importGpx(file){
+  $('clr').click();const my=++run,msg=$('msg');msg.className='';msg.textContent='Opening the file…';mode=null;hold=true;show();
+  try{
+    if(file.size>3e7)throw Error('The file is too large.');
+    const d=new DOMParser().parseFromString((await file.text()).replace(/^\uFEFF/,'').trim(),'application/xml'),all=(e,t)=>[...e.getElementsByTagNameNS('*',t)];
+    if(d.querySelector('parsererror')||d.documentElement.localName!=='gpx')throw Error('This is not a valid GPX file. If it came in a ZIP, unzip it first.');
+    const read=(e,t)=>all(e,t).map(p=>{const h=all(p,'ele')[0]?.textContent.trim();return[parseFloat(p.getAttribute('lon')),parseFloat(p.getAttribute('lat')),h?parseFloat(h):NaN]}).filter(p=>Math.abs(p[0])<=180&&Math.abs(p[1])<=90);
+    const size=c=>{let q=0;for(let i=1;i<c.length;i++)q+=dist(c[i-1],c[i]);return q};
+    let L0=all(d,'trk').map(e=>({e,c:read(e,'trkpt')})).filter(x=>x.c.length>1);if(!L0.length)L0=all(d,'rte').map(e=>({e,c:read(e,'rtept')})).filter(x=>x.c.length>1);
+    if(!L0.length)throw Error('The file has no route, only single points or nothing.');
+    const best=L0.map(x=>({...x,l:size(x.c)})).sort((a,b)=>b.l-a.l)[0],c=best.c,km=[0];
+    for(let i=1;i<c.length;i++)km[i]=km[i-1]+dist(c[i-1],c[i])/1000;
+    const len=km.at(-1);if(len<.05)throw Error('The route in the file is shorter than 50 metres.');
+    /* chýbajúce výšky: časť sa dopočíta zo susedných bodov, úplne chýbajúce sa stiahnu */
+    let note='';let known=c.map((p,i)=>i).filter(i=>Number.isFinite(c[i][2]));
+    if(known.length<c.length/2||known.every(i=>c[i][2]===0)){
+      const n=Math.min(100,c.length);known=[...new Set(Array.from({length:n},(_,j)=>{const t=len*j/(n-1),i=km.findIndex(k=>k>=t-1e-9);return i<0?c.length-1:i}))];
+      let el;try{el=(await get('https://api.open-meteo.com/v1/elevation?latitude='+known.map(i=>c[i][1].toFixed(5))+'&longitude='+known.map(i=>c[i][0].toFixed(5)))).elevation}catch{throw Error('The file has no elevations and they could not be downloaded. Check your connection and try again.')}
+      known.forEach((i,j)=>c[i][2]=el[j]);note=' Elevations were missing and have been filled in approximately.'}
+    for(let j=0;j<=known.length;j++){const a=known[j-1],b=known[j];for(let i=(a??-1)+1;i<(b??c.length);i++)c[i][2]=a===undefined?c[b][2]:b===undefined?c[a][2]:c[a][2]+(c[b][2]-c[a][2])*(km[i]-km[a])/((km[b]-km[a])||1)}
+    const nm=[...best.e.children].find(x=>x.localName==='name')?.textContent.trim()||file.name.replace(/\.[^.]*$/,'');
+    await showFile(my,c,nm.slice(0,120)||'Opened route');if(my!==run)return;
+    msg.textContent='Route opened.'+(L0.length>1?' The file has '+L0.length+' routes; this is the longest.':'')+note;$('mw').scrollIntoView({block:'start'});
+  }catch(e){if(my===run){msg.className='err';msg.textContent=e.message;msg.scrollIntoView({block:'center'})}}
+  finally{if(my===run){hold=false;record()}}
+}
+for(const i of ['day','time','pace'])$(i).addEventListener('change',()=>{if(R&&!R.file&&i==='pace'&&P.from&&P.to&&$('day').value&&$('time').value)return void plan();if(R?.file&&$('day').value&&$('time').value){const w=R.w[0];finish(++run);R.w.unshift(w);warn()}});
+
+async function plan(){
+  const my=++run,msg=$('msg');msg.className='';msg.textContent='Finding a route…';$('go').disabled=true;
+  try{
+    for(const id of ['from','via','to'])if($(id).value.trim()&&!P[id]){const r=await search($(id).value.trim(),true);if(!r[0])throw Error('“'+$(id).value+'” was not found. Try another name.');if(id==='via'){V.push(r[0]);$('via').value=''}else P[id]=r[0]}
+    next();show();
+    const pts=[P.from,...V,P.to];if($('back').checked)pts.push(P.from);
+    let g;try{g=await get('https://brouter.de/brouter?lonlats='+pts.map(p=>p.c[0].toFixed(5)+','+p.c[1].toFixed(5)).join('%7C')+'&profile=hiking-mountain&format=geojson&alternativeidx='+alt+($('stick').checked?'&profile:hiking_routes_preference=2.0':''))}
+    catch(e){throw Error(/not mapped|no track|target island/i.test(e.message)?'No walking route was found between these points. Choose a point closer to a trail.':'The route server is not responding. Try again in a moment.')}
+    if(my!==run)return;
+    R=parse(g);R.name=pts.map(p=>p.n).join(' – ');
+    await where(P.from.c);if(my!==run)return;
+    R.air=pts.slice(1).reduce((q,p,i)=>q+dist(pts[i].c,p.c)/1000,0);finish(my);msg.textContent=alt?'Showing alternative '+alt+'.':'';
+  }catch(e){if(my===run){msg.className='err';msg.textContent=e.message}}
+  finally{if(my===run)$('go').disabled=false}
+}
+function draw(){
+  $('out').hidden=false;$('name').textContent=R.name;
+  line?.remove();dot?.remove();dot=null;
+  $('alt').hidden=!!R.file;
+  const ll=p=>p.c[1].toFixed(5)+','+p.c[0].toFixed(5),E=R.c.length-1,A=R.file?{c:R.c[0]}:P.from,B=R.file?{c:R.c[E]}:$('back').checked?P.from:P.to,mid=R.file?[.25,.5,.75].map(q=>({c:R.c[Math.max(0,R.km.findIndex(k=>k>=q*R.len))]})):[...V,...($('back').checked?[P.to]:[])];
+  $('goog').href='https://www.google.com/maps/dir/?api=1&travelmode=walking&origin='+ll(A)+'&destination='+ll(B)+(mid.length?'&waypoints='+encodeURIComponent(mid.map(ll).join('|')):'');
+  line=L.polyline(R.c.map(p=>[p[1],p[0]]),{color:'#d4007a',weight:13,opacity:.42}).addTo(map);if(!mode)map.fitBounds(line.getBounds(),{padding:[24,24]});
+  $('mini').textContent=num(R.len,1)+' km, '+dur(R.h)+', +'+num(R.up)+' m';$('mini').hidden=false;
+  $('nums').innerHTML=[[num(R.len,1)+' km','distance'],[dur(R.h),'without breaks, finish at '+hm(R.t1)],['+'+num(R.up)+' m','ascent, descent '+num(R.down)+' m'],[num(R.c[R.hi][2])+' m','highest point']].map(x=>`<div><b>${x[0]}</b><span class="dim">${x[1]}</span></div>`).join('');
+  const m=+parts(R.t0).month,tatry=R.c.some(p=>p[0]>19.55&&p[0]<20.45&&p[1]>49.12&&p[1]<49.32);
+  if(tatry&&(m>=11||m<=5))R.w.push('High mountain trails in the Tatra National Park (TANAP) are closed from 1 November to 31 May. The app does not know which sections are closed: check the <a href="https://hzs.sk/category/podmienky-a-vystrahy/" target="_blank" rel="noopener">HZS notices</a> or the TANAP website.');
+  if(R.c.some(p=>dist(p,[-98.6278,19.0225])<12000))R.w.push('<b>This route enters the 12 km exclusion zone around the Popocatépetl crater.</b> Do not go there. Check the <a href="https://www.gob.mx/cenapred" target="_blank" rel="noopener">current volcano status</a>.');
+  if(R.c[R.hi][2]>=2500)R.w.push('The highest point is '+num(R.c[R.hi][2])+' m. Altitude sickness is a risk: acclimatise gradually, and expect to need longer than estimated.');
+  if(R.len>5&&R.len>3*R.air)R.w.push('The route is a long detour compared with the straight line. The direct trail may be too difficult (T4 or above) or missing from the map.');
+  if(cc!=='sk'){if(R.marked!==null&&R.marked<.85)R.w.push('Only about '+Math.round(R.marked*100)+'% of the route is mapped as a marked trail. The rest may still be a real path, but check it.')}
+  else if(R.marked!==null&&R.marked<.85)R.w.push('Only about '+Math.round(R.marked*100)+'% of the route follows marked trails. '+($('stick').checked?'No better marked route was found between these points; try adding a Via point.':'Turn on “Prefer marked trails” to follow them more.')+' In a national park, keep to marked trails.');
+  if(R.sac>=4)R.w.push('The route includes a difficult alpine section (T'+R.sac+' of 6).');
+  warn();profile();
+}
+const warn=()=>{$('warn').innerHTML=R.w.map(x=>'<li>'+x+'</li>').join('')};
+
+/* ---------- výškový profil ---------- */
+function profile(){
+  if(!R)return;const s=$('prof'),W=s.clientWidth,H=150,B=22,z=R.c.map(p=>p[2]??0),lo=Math.min(...z),hi=Math.max(...z),T=R.km.at(-1)||1;
+  const x=k=>k/T*W,y=e=>18+(1-(e-lo)/Math.max(hi-lo,60))*(H-B-18);
+  s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const d=R.km.map((k,i)=>x(k).toFixed(1)+' '+y(z[i]).toFixed(1)).join('L');
+  s.innerHTML=`<path d="M0 ${H-B}L${d}L${W} ${H-B}Z" fill="var(--sign)"/><path d="M${d}" fill="none" stroke="var(--ink)" stroke-width="2"/><line id="cur" y1="0" y2="${H-B}" stroke="var(--red)" stroke-width="2" x1="-9" x2="-9"/><g fill="var(--dim)" font-size="13"><text x="0" y="${H-5}">${num(z[0])} m</text><text x="${W}" y="${H-5}" text-anchor="end">${num(z.at(-1))} m, ${num(T,1)} km</text></g>`;
+  s.onpointermove=s.onpointerdown=e=>{const k=(e.clientX-s.getBoundingClientRect().left)/W*T;let i=R.km.findIndex(q=>q>=k);if(i<0)i=R.km.length-1;const p=R.c[i],c=$('cur');c.setAttribute('x1',x(R.km[i]));c.setAttribute('x2',x(R.km[i]));$('ptxt').textContent=num(R.km[i],1)+' km, '+num(z[i])+' m above sea level';if(dot)dot.setLatLng([p[1],p[0]]);else dot=L.circleMarker([p[1],p[0]],{radius:8,color:'#17150f',fillColor:'#f6c700',fillOpacity:1}).addTo(map)};
+}
+addEventListener('resize',profile);
+$('stick').onchange=$('back').onchange=()=>auto();trips2();
+
+/* ---------- mapa na celú obrazovku, tlačidlo Späť ju zavrie ---------- */
+const big=on=>{document.documentElement.classList.toggle('max',on);$('full').textContent=on?'Exit':'Full screen';$('full').setAttribute('aria-pressed',on);map.invalidateSize();if(R&&line&&!mode)map.fitBounds(line.getBounds(),{padding:[24,24]})};
+const isBig=()=>document.documentElement.classList.contains('max');
+$('full').onclick=()=>{if(isBig())history.back();else{history.pushState({big:1},'');big(true)}};
+addEventListener('popstate',()=>big(false));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&isBig())history.back()});
+
+/* ---------- počasie zo 4 zdrojov ---------- */
+async function weather(my){
+  const el=$('wx'),[lo,la,h]=R.c[R.hi],a=Math.floor(R.t0/36e5)*3600,b=Math.max(a+3600,Math.ceil(R.t1/36e5)*3600);
+  el.innerHTML='<p>Loading forecasts…</p>';
+  const M={icon_seamless:'ICON',ecmwf_ifs025:'ECMWF',gfs_seamless:'GFS'},V='temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m';
+  const day=t=>iso(new Date(t*1000));
+  const om=get(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(4)}&longitude=${lo.toFixed(4)}&elevation=${Math.round(h)}&hourly=${V}&daily=sunset&models=${Object.keys(M)}&timeformat=unixtime&timezone=${encodeURIComponent(Z)}&start_date=${day(a)}&end_date=${day(b)}`);
+  const mn=get(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${la.toFixed(4)}&lon=${lo.toFixed(4)}&altitude=${Math.round(h)}`);
+  const [o,n]=await Promise.allSettled([om,mn]);if(my!==run)return;
+  const S=[],ok=v=>v.filter(x=>typeof x==='number');
+  const add=(n,t,r,w,g)=>{t=ok(t);if(t.length)S.push({n,lo:Math.min(...t),hi:Math.max(...t),r:ok(r).length?ok(r).reduce((x,y)=>x+y,0):null,w:ok(w).length?Math.max(...ok(w)):null,g:ok(g).length?Math.max(...ok(g)):null})};
+  if(o.status==='fulfilled'){const H=o.value.hourly,I=H.time.map((t,i)=>t>=a&&t<=b?i:-1).filter(i=>i>=0),J=I.slice(1);
+    for(const k in M){const q=(v,X)=>X.map(i=>H[v+'_'+k]?.[i]);add(M[k],q('temperature_2m',I),q('precipitation',J),q('wind_speed_10m',I),q('wind_gusts_10m',I))}
+    const D=o.value.daily,sk=Object.keys(D).find(k=>k.startsWith('sunset')&&D[k]?.[0]);
+    if(sk){const ss=D[sk].map(t=>new Date(t*1000)).find(d=>iso(d)===iso(R.t0));if(ss&&R.t1>ss)R.w.push('Sunset is at '+hm(ss)+' and you will finish at about '+hm(R.t1)+'. Start earlier or take a head torch.')}}
+  if(n.status==='fulfilled'){const T=n.value.properties.timeseries.map(x=>({t:Date.parse(x.time)/1000,d:x.data})),I=T.filter(x=>x.t>=a&&x.t<=b),K=T.filter(x=>x.t>=a&&x.t<b);
+    const hourly=K.length&&K.every(x=>x.d.next_1_hours);
+    if(I.length)add('MET Norway',I.map(x=>x.d.instant.details.air_temperature),hourly?K.map(x=>x.d.next_1_hours.details.precipitation_amount):[],I.map(x=>x.d.instant.details.wind_speed*3.6),[])}
+  if(!S.length){el.innerHTML='<p>The forecast could not be loaded. Check it elsewhere before you go.</p>';warn();return}
+  const mm=k=>{const v=ok(S.map(s=>s[k]));return v.length?[Math.min(...v),Math.max(...v)]:null};
+  const T=mm('lo'),G=mm('g'),Rr=mm('r'),Wd=mm('w');
+  const chill=(t,v)=>t<=10&&v>4.8?13.12+.6215*t-11.37*v**.16+.3965*t*v**.16:t;
+  const feel=Math.min(...S.map(s=>chill(s.lo,s.w??0)));
+  const diff=(T[1]-T[0]>4)||(G&&G[1]-G[0]>25)||(Rr&&Rr[1]-Rr[0]>5);
+  if(G&&G[1]>=60)R.w.push('At least one model expects gusts of '+num(G[1])+' km/h at the highest point.');
+  if(feel<=-15)R.w.push('It could feel as cold as '+num(feel)+' °C.');
+  if(Rr&&Rr[1]>=10)R.w.push('Up to '+num(Rr[1])+' mm of rain or snow (as water) could fall during the hike.');
+  const row=(l,f)=>`<tr><td>${l}</td>${S.map(s=>`<td>${f(s)}</td>`).join('')}</tr>`,q=(v,d=0)=>v===null?'–':num(v,d);
+  el.innerHTML=`<p>${num(h)} m, ${R.t0.toLocaleDateString('en-GB',{timeZone:Z,weekday:'long',day:'numeric',month:'numeric'})} ${hm(R.t0)} to ${hm(R.t1)}${cc==='sk'?'':' local time'}. ${S.length<2?'Only one source is available.':diff?'<b>The sources differ widely</b>, so plan for the worse one.':'The sources roughly agree.'} Feels like ${num(feel)} °C at the coldest.</p>
+  <div class="scroll"><table><thead><tr><th></th>${S.map(s=>`<th>${s.n}</th>`).join('')}</tr></thead><tbody>
+  ${row('Temp. °C',s=>num(s.lo)===num(s.hi)?num(s.lo):num(s.lo)+' to '+num(s.hi))}${row('Precip. mm',s=>q(s.r,1))}${row('Wind km/h',s=>q(s.w))}${row('Gusts km/h',s=>q(s.g))}</tbody></table></div>`;
+  warn();
+}
+
+/* ---------- lavíny (HZS) ---------- */
+const REG=[['SK-01','High Tatras - East',20.13,20.45,49.1,49.3],['SK-02','High Tatras - West',19.95,20.13,49.1,49.3],['SK-03','Western Tatras',19.55,19.95,49.1,49.32],['SK-05','Low Tatras - West',19.25,19.73,48.8,49.05],['SK-04','Low Tatras - East',19.73,20.3,48.8,49.05],['SK-06','Veľká Fatra',18.93,19.25,48.78,49.12],['SK-07','Krivánska Malá Fatra',18.87,19.25,49.13,49.3],['SK-08','Lúčianska Malá Fatra',18.55,18.93,48.9,49.17]];
+const LV={low:[1,'low','#ccff66'],moderate:[2,'moderate','#ffff00'],considerable:[3,'considerable','#ff9900'],high:[4,'high','#ff3300'],very_high:[5,'very high','#c00000']};
+const PR={new_snow:'new snow',wind_slab:'wind slab',persistent_weak_layers:'persistent weak layers',wet_snow:'wet snow',gliding_snow:'gliding snow',cornices:'cornices'};
+const elev=e=>{if(!e)return'';const f=v=>v==='treeline'?'the treeline':v+' m';return[e.lowerBound?'above '+f(e.lowerBound):'',e.upperBound?'below '+f(e.upperBound):''].filter(Boolean).join(', ')};
+async function avalanche(my){
+  const el=$('ava'),d=iso(R.t0),mine=REG.filter(g=>R.c.some(p=>p[0]>=g[2]&&p[0]<g[3]&&p[1]>=g[4]&&p[1]<g[5])),url=x=>`https://static.avalanche.report/eaws_bulletins/${x}/${x}-SK.json`;
+  const link='<a href="https://laviny.sk" target="_blank" rel="noopener">laviny.sk</a>';
+  if(!mine.length){el.innerHTML='<p>The route does not cross a range for which HZS issues an avalanche forecast.</p>';return}
+  el.innerHTML='<p>Loading the avalanche situation…</p>';
+  let j,used=d;try{j=await get(url(d))}catch{used=iso(new Date());if(used!==d)try{j=await get(url(used))}catch{}}
+  if(my!==run)return;
+  if(!j?.bulletins?.length){el.innerHTML=`<p>The avalanche forecast could not be loaded or has not been issued. Check ${link} before you go.</p>`;return}
+  let top=0;
+  const html=mine.map(g=>{const b=j.bulletins.find(b=>b.regions.some(r=>r.regionID===g[0]));if(!b)return'';
+    const r=b.dangerRatings.filter(x=>LV[x.mainValue]),m=r.reduce((x,y)=>!x||LV[y.mainValue][0]>LV[x.mainValue][0]?y:x,null);if(!m)return'';
+    const v=LV[m.mainValue];top=Math.max(top,v[0]);
+    return`<div class="lvl"><b style="background:${v[2]}">${v[0]}</b><div><strong>${esc(g[1])}</strong><br>${r.map(x=>'level '+LV[x.mainValue][0]+', '+LV[x.mainValue][1]+(x.elevation?' ('+esc(elev(x.elevation))+')':'')).join('; ')}</div></div>
+    ${b.avalancheProblems?.length?'<p>Problem: '+b.avalancheProblems.map(p=>esc(PR[p.problemType]||p.problemType)+(p.elevation?' ('+esc(elev(p.elevation))+')':'')).join('; ')+'.</p>':''}`}).join('');
+  const D=new Date(used+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'numeric',year:'numeric'});
+  el.innerHTML=(html||'<p>No danger level has been issued for this area today.</p>')+(used!==d?`<p><b>Note: this forecast is for ${D}.</b> The one for your hike is not out yet; it is issued the evening before.</p>`:`<p class="dim">Valid for ${D}.</p>`)+`<p>Full report: ${link}. The range is matched approximately from the route.</p>`;
+  if(top>=2){R.w.push('Avalanche danger level '+top+' in the area of the route.');warn()}
+}
+async function news(my){
+  const el=$('news'),url='https://hzs.sk/category/podmienky-a-vystrahy/';el.textContent='Loading…';
+  try{const j=await get('https://hzs.sk/wp-json/wp/v2/posts?categories=6&per_page=4&_fields=date,link,title');if(my!==run)return;
+    const t=s=>new DOMParser().parseFromString(s,'text/html').body.textContent;
+    el.innerHTML='<ul class="news">'+j.map(x=>`<li><a href="${/^https:\/\/(www\.)?hzs\.sk\//.test(x.link)?esc(x.link):url}" target="_blank" rel="noopener">${esc(t(x.title.rendered))}</a><div class="dim">${new Date(x.date).toLocaleDateString('en-GB')}</div></li>`).join('')+'</ul>'}
+  catch{if(my===run)el.innerHTML=`<p>The warnings could not be loaded: <a href="${url}" target="_blank" rel="noopener">open them on hzs.sk</a>.</p>`}
+}
+
+/* ---------- GPX pre Garmin ---------- */
+const makeGpx=()=>`<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Hike Planner" xmlns="http://www.topografix.com/GPX/1/1">
+<metadata><name>${esc(R.name)}</name></metadata>
+<trk><name>${esc(R.name)}</name><type>hiking</type><trkseg>
+${R.c.map(p=>`<trkpt lat="${p[1]}" lon="${p[0]}"><ele>${p[2]??0}</ele></trkpt>`).join('\n')}
+</trkseg></trk></gpx>`;
+$('gpx').onclick=$('gex').onclick=async()=>{
+  const fn=(R.name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'route')+'.gpx';
+  const f=new File([makeGpx()],fn,{type:'application/gpx+xml'});
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+/* ---------- prepojenie s appkou Kruh ----------
+   Trasa sa prenáša v odkaze za # (na server sa neposiela): base64url(JSON), v=1, n názov, g súradnice a e výšky
+   (encoded polyline), km, up, dn, h, d deň, t čas, s zastávky. Rovnaký formát používa Kruh, súbor route.ts. */
+let kruh='';try{kruh=localStorage.getItem('kruh')||''}catch{}
+const kruhUrl=x=>{x=x.trim();if(!x)return'';try{const u=new URL(x.includes('://')?x:'https://'+x);return u.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(u.hostname)&&u.protocol==='http:'?u.origin:''}catch{return''}};
+const kruhSet=u=>{kruh=u;$('ka').value=u;try{localStorage.setItem('kruh',u)}catch{}};
+const ints=a=>a.map(n=>{let v=n<0?~(n<<1):n<<1,o='';for(;v>=32;v>>>=5)o+=String.fromCharCode((32|v&31)+63);return o+String.fromCharCode(v+63)}).join('');
+const unints=t=>{const o=[];let c=0,k=0;for(const x of t){const b=x.charCodeAt(0)-63;if(b<0||b>63||k>30)throw Error();c|=(b&31)<<k;k+=5;if(b<32){o.push(c&1?~(c>>1):c>>1);c=k=0}}if(k)throw Error();return o};
+/* vynechá body, ktoré čiaru ani výškový profil nezmenia o viac než pár metrov */
+function thin(c,max=2000){
+  const f=Math.cos(c[0][1]*Math.PI/180)*111320,q=c.map(p=>[p[0]*f,p[1]*110540,p[2]??0]);
+  for(let tol=4;;tol*=1.6){const on=new Uint8Array(c.length);on[0]=on[c.length-1]=1;const st=[[0,c.length-1]];
+    while(st.length){const[i,j]=st.pop(),A=q[i],d=[0,1,2].map(k=>q[j][k]-A[k]),l=d[0]**2+d[1]**2+d[2]**2;let far=tol*tol,at=-1;
+      for(let m=i+1;m<j;m++){const x=q[m][0]-A[0],y=q[m][1]-A[1],z=q[m][2]-A[2],t=l?Math.max(0,Math.min(1,(x*d[0]+y*d[1]+z*d[2])/l)):0,e=(x-t*d[0])**2+(y-t*d[1])**2+(z-t*d[2])**2;if(e>far){far=e;at=m}}
+      if(at>0){on[at]=1;st.push([i,at],[at,j])}}
+    const o=c.filter((p,i)=>on[i]);if(o.length<=max)return o}
+}
+function pack(){
+  const g=[],e=[];let a=0,b=0,h=0;for(const p of thin(R.c)){const y=Math.round(p[1]*1e5),x=Math.round(p[0]*1e5),z=Math.round(p[2]??0);g.push(y-a,x-b);e.push(z-h);a=y;b=x;h=z}
+  const s=R.file?[]:[P.from,...V,P.to,...($('back').checked?[P.from]:[])].map(p=>p.n);
+  const j={v:1,n:R.name,g:ints(g),e:ints(e),km:+R.len.toFixed(2),up:Math.round(R.up),dn:Math.round(R.down),h:+R.h.toFixed(2),d:$('day').value,t:$('time').value,s};
+  let t='';for(const x of new TextEncoder().encode(JSON.stringify(j)))t+=String.fromCharCode(x);
+  return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+$('ka').value=kruh;
+$('kf').onsubmit=e=>{e.preventDefault();const u=kruhUrl($('ka').value);if(!u&&$('ka').value.trim()){$('km').textContent='This is not a valid address. It should start with https://';return}kruhSet(u);$('kd').open=false;$('km').textContent=u?'The Kruh address is saved. Now tap Send to Kruh.':'The link with Kruh was removed.'};
+$('kruh').onclick=()=>{
+  $('km').textContent='';if(!R)return;
+  if(R.key!==key(now())){$('km').textContent='The points have changed. Wait for the route or tap Find route.';return}
+  if(!kruh){$('kd').open=true;$('ka').focus();$('km').textContent='First enter the address of the Kruh app. You only need to do this once.';return}
+  const u=kruh+'/#trasa='+pack(),w=window.open(u,'_blank');if(w)w.opener=null;else location.href=u;
+};
+/* odkaz z Kruhu: #kruh=adresa a prípadne #trasa=… na zobrazenie */
+function fromKruh(){
+  const q=new URLSearchParams(location.hash.slice(1)),u=kruhUrl(q.get('kruh')||''),raw=q.get('trasa');if(!u&&!raw)return;
+  history.replaceState(null,'',location.pathname+location.search);if(u)kruhSet(u);if(!raw)return;
+  try{
+    const j=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0)))),g=unints(j.g),e=j.e?unints(j.e):[],c=[];let a=0,b=0,h=0;
+    if(j.v!==1||g.length<4||g.length%2||e.length&&e.length!==g.length/2)throw Error();
+    for(let i=0;i<g.length/2;i++){a+=g[2*i];b+=g[2*i+1];h+=e[i]||0;if(Math.abs(a)>9e6||Math.abs(b)>18e6)throw Error();c.push([b/1e5,a/1e5,h])}
+    $('clr').click();mode=null;if(j.d>=$('day').min&&j.d<=$('day').max){$('day').value=j.d;picked=true}if(/^\d\d:\d\d$/.test(j.t))$('time').value=j.t;
+    hold=true;const my=++run;showFile(my,c,String(j.n||'Route from Kruh').slice(0,120)).catch(()=>{}).finally(()=>{if(my===run){hold=false;record()}});
+  }catch{$('msg').className='err';$('msg').textContent='The route from Kruh could not be read.'}
+}
+addEventListener('hashchange',fromKruh);
+/* krajina a časové pásmo podľa miesta: určujú mapy, tiesňové číslo a miestny čas */
+const country=async c=>{try{const j=await get(`https://photon.komoot.io/reverse?lat=${c[1]}&lon=${c[0]}&radius=30&limit=1`);return(j.features[0]?.properties.countrycode||'').toLowerCase()}catch{return''}};
+const zone=async c=>{try{return(await get(`https://api.open-meteo.com/v1/forecast?latitude=${c[1].toFixed(3)}&longitude=${c[0].toFixed(3)}&current=temperature_2m&timezone=auto&forecast_days=1`)).timezone||''}catch{return''}};
+async function where(c){const me=run,[k,z]=await Promise.all([country(c),zone(c)]);if(me!==run)return;if(k&&k!==cc)setCountry(k);if(z)Z=z}
+function setCountry(k){
+  cc=k;const m=mapsFor(k);let b;try{b=localStorage.getItem('mapa-'+k)}catch{}
+  const keep=$('base').value;$('base').innerHTML=m.map(x=>`<option value="${x}">${BASE[x][0]}</option>`).join('');setBase(m.includes(b)?b:m.includes(keep)&&keep!=='osm'?keep:m[0]);
+  $('hzs').hidden=k!=='sk';$('abroad').hidden=k==='sk';
+  $('abroad').querySelector('h2').textContent='Safety'+(land(k)?': '+land(k):'');
+  $('al').innerHTML=[...(LINKS[k]||[]),...(EU.includes(k)?[['European avalanche services (EAWS)','https://www.avalanches.org/']]:[])].map(l=>`<li><a href="${l[1]}" target="_blank" rel="noopener">${l[0]}</a></li>`).join('');
+  $('at2').innerHTML=TEL[k]?TEL[k].map(t=>`<a href="tel:${t}">${t}</a>`).join(''):'The app does not know the number for this country. Find it before you go and save it in your phone.';
+}
+const list=()=>{$('reg').innerHTML=(mine.length?'<optgroup label="My areas">'+mine.map((a,i)=>`<option value="m${i}">${esc(a.n)}</option>`).join('')+'</optgroup>':'')+'<optgroup label="Countries">'+Object.entries(LAND).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')+'</optgroup><option value="+">+ Add another area…</option>'};
+const save=()=>{try{localStorage.setItem('oblasti',JSON.stringify(mine))}catch{}};
+async function setRegion(k){
+  const a=k[0]==='m'&&mine[+k.slice(1)]?mine[+k.slice(1)]:null;if(!a&&!Object.hasOwn(LAND,k))k='sk';
+  RK=k;$('reg').value=k;$('area').hidden=true;$('adel').hidden=!a;try{localStorage.setItem('oblast',k)}catch{}
+  $('clr').click();const v=a?a.v:[...LAND[k][1],LAND[k][2]];map.setView([v[0],v[1]],v[2]);
+  setCountry(a?(/^[a-z]{2}$/.test(a.cc)?a.cc:''):k);$('from').placeholder=k==='sk'?'e.g. Štrbské Pleso':'place name, or tap the map';$('to').placeholder=k==='sk'?'e.g. Popradské pleso':'hut, summit, lake';
+  if(k==='sk'){Z='Europe/Bratislava';dates()}else{dates();const me=run,z=await zone([v[1],v[0]]);if(z&&me===run&&RK===k){Z=z;dates()}}
+}
+const addArea=(n,v,c)=>{mine.push({n:n.slice(0,60),v,cc:c});save();list();$('aq').value='';setRegion('m'+(mine.length-1))};
+$('reg').onchange=e=>{if(e.target.value==='+'){$('reg').value=RK;$('area').hidden=false;$('aq').focus()}else setRegion(e.target.value)};
+$('adel').onclick=()=>{mine.splice(+RK.slice(1),1);save();list();setRegion('sk')};
+$('ahere').onclick=async()=>{const b=map.getCenter(),v=[+b.lat.toFixed(4),+b.lng.toFixed(4),map.getZoom()],c=await country([v[1],v[0]]);addArea($('aq').value.trim()||[land(c),num(v[0],1)+' / '+num(v[1],1)].filter(Boolean).join(' '),v,c)};
+{let t,k=0;const box=$('as');
+$('aq').onkeydown=e=>{if(e.key==='Enter')e.preventDefault()};
+$('aq').oninput=()=>{clearTimeout(t);const q=$('aq').value.trim(),my=++k;box.hidden=true;if(q.length<3)return;
+  t=setTimeout(async()=>{try{const seen=new Set(),f=(await photon(q,'&osm_tag=place&osm_tag=boundary&osm_tag=natural&osm_tag=leisure:nature_reserve')).filter(x=>!seen.has(x.properties.osm_id)&&seen.add(x.properties.osm_id));if(my!==k)return;
+    box.innerHTML=f.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.properties.name)}<small>${esc([x.properties.state,land(x.properties.countrycode||'')].filter(Boolean).join(', '))}</small></button>`).join('')||'<button type="button">Nothing found</button>';box.hidden=false;
+    box.onclick=e=>{const x=f[e.target.closest('button')?.dataset.i];box.hidden=true;if(!x)return;k++;const c=x.geometry.coordinates,q=x.properties.extent;
+      const z=q?Math.max(4,Math.min(13,Math.round(Math.log2(360/Math.max(Math.abs(q[2]-q[0]),Math.abs(q[1]-q[3]),.02))+.3))):12;
+      addArea(x.properties.name,q?[(q[1]+q[3])/2,(q[0]+q[2])/2,z]:[c[1],c[0],z],(x.properties.countrycode||'').toLowerCase())}}catch{}},350)}}
+
+/* ---------- hlasové zadanie ---------- */
+const flat=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const lev=(a,b)=>{let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q}return p[b.length]};
+const alike=(a,b)=>{a=flat(a);b=flat(b);return 1-lev(a,b)/Math.max(a.length,b.length,1)};
+function forms(q){return[q.trim()]}
+const GOOD=/^(natural|tourism|place|water|information|mountain_pass|historic|railway|leisure)$/;
+async function places(q){
+  let best=[],top=0;const L=forms(q);
+  for(let i=0;i<L.length&&i<(Date.now()<phDown?4:8);i++){
+    const f=(await search(L[i],true)).map(x=>({...x,s:alike(x.n,L[i])})),m=Math.max(0,...f.map(x=>x.s));
+    if(m>top){top=m;best=f.filter(x=>x.s>=m-.02)}if(top>=.93)break}
+  if(top<.6)return[];const g=best.filter(x=>GOOD.test(x.k));return(g.length?g:best).slice(0,5);
+}
+function understand(t){
+  t=' '+t.toLowerCase().replace(/[.,;!?]/g,' ').replace(/\s+/g,' ').trim()+' ';const o={from:'',to:'',via:[],back:false,here:false};
+  t=t.replace(/ (and back again|and back|there and back|round trip|and return) /g,()=>{o.back=true;return' '}).replace(/ (from )?(my location|my current location|current location|where i am|here) /g,()=>{o.here=true;return' '});
+  t=t.replace(/ (please|find me|find|plan|show me|i want to|i would like to|take me|a route|the route|route|a hike|hike|go|walk) (?=.)/g,' ').replace(/ (please|find me|find|plan|show me|a route|route|a hike|hike|go|walk) /g,' ');
+  const K={from:'from',start:'from',starting:'from',to:'to',finish:'to',destination:'to',via:'via',through:'via',then:'via'};
+  let k='from',a=[];const end=()=>{const x=a.join(' ').replace(/^(is|at|the) /,'').trim();a=[];if(!x)return;if(k==='via')o.via.push(...x.split(/ and /));else if(!o[k])o[k]=x;else o[k]+=' '+x};
+  for(const w of t.trim().split(' ')){const m=K[w];if(m){end();k=m}else a.push(w)}end();return o;
+}
+const SR=self.SpeechRecognition||self.webkitSpeechRecognition;let ear=null;
+const LANG={cz:'cs-CZ',pl:'pl-PL',at:'de-AT',de:'de-DE',ch:'de-DE',li:'de-DE',it:'it-IT',fr:'fr-FR',es:'es-ES',mx:'es-MX',us:'en-US',ca:'en-US',gb:'en-GB',ie:'en-GB',hr:'hr-HR',hu:'hu-HU',si:'sl-SI',ro:'ro-RO',bg:'bg-BG',no:'nb-NO',pt:'pt-PT'};
+const vsay=t=>{$('vs').hidden=!t;$('vs').textContent=t};
+function listen(btn,lang,hint,done){
+  if(ear){const same=ear.btn===btn;ear.r.abort();if(same)return}
+  const r=new SR(),me={r,btn};let text='',bad='';ear=me;r.lang=lang;r.interimResults=true;r.maxAlternatives=1;
+  btn.classList.add('on');if(btn===$('talk'))btn.querySelector('span').textContent='Listening… (cancel)';vsay(hint);
+  r.onresult=e=>{text=[...e.results].map(x=>x[0].transcript).join(' ').trim();if(ear===me)vsay('“'+text+'”')};
+  r.onerror=e=>{bad=e.error};
+  r.onend=()=>{btn.classList.remove('on');if(btn===$('talk'))btn.querySelector('span').textContent='Speak your route';if(ear!==me)return;ear=null;
+    if(bad==='aborted')return vsay('');
+    if(bad==='not-allowed'||bad==='service-not-allowed')return vsay('The microphone is blocked. Allow it for this site in your browser settings.');
+    if(bad==='network')return vsay('Speech recognition needs the internet. Try again.');
+    if(bad==='language-not-supported')return vsay('Your phone does not recognise this language. Type the place or choose it on the map.');
+    if(!text)return vsay('Nothing was heard. Try again closer to the phone.');
+    done(text)};
+  try{r.start()}catch{ear=null;btn.classList.remove('on');vsay('The microphone could not be started.')}
+}
+const here=()=>new Promise((y,n)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(g=>y([{n:'My location',c:[g.coords.longitude,g.coords.latitude]}]),n,{enableHighAccuracy:true,timeout:15000}):n());
+async function spoken(text){
+  const o=understand(text),my=++run;if(!o.from&&!o.to&&!o.via.length&&!o.here)return vsay('Heard “'+text+'” but found no route in it. Say, for example: from Zermatt to Schwarzsee.');
+  vsay('“'+text+'” Looking for the places…');
+  try{
+    const miss=[],find=async q=>{const f=await places(q);if(!f.length)miss.push(q);return f};
+    let A=o.here?await here().catch(()=>{miss.push('my location');return[]}):o.from?await find(o.from):P.from?[P.from]:[],B=o.to?await find(o.to):P.to?[P.to]:[];const C=[];for(const v of o.via)C.push(await find(v));
+    if(my!==run)return vsay('');
+    /* z rovnomenných miest sa vyberú tie, ktoré sú najbližšie k sebe */
+    let a=A[0]||null,b=B[0]||null,m=1/0;A.forEach((x,i)=>B.forEach((y,j)=>{const q=dist(x.c,y.c)+(i+j)*2000;if(q<m){m=q;a=x;b=y}}));
+    const near=L=>L.reduce((x,y)=>{const q=z=>(a?dist(a.c,z.c):0)+(b?dist(z.c,b.c):0);return!x||q(y)<q(x)?y:x},null),mk=p=>p&&{n:p.n,c:[...p.c]};
+    if(!a&&!b&&!C.some(x=>x.length))return vsay('Heard “'+text+'” but could not find: '+miss.join(', ')+'.');
+    if(o.from||o.here||a)P.from=mk(a);if(o.to||b)P.to=mk(b);const v=C.map(near).filter(Boolean).map(mk);if(o.from&&o.to||o.here&&o.to)V.length=0;V.push(...v);if(o.back)$('back').checked=true;
+    for(const i of ['from','to'])if(!P[i])$(i).value='';mode=null;next();show();
+    vsay('Heard: “'+text+'”. '+(miss.length?'Not found: '+miss.join(', ')+'. Add it by typing or on the map.':'Check on the map that these are the right places.'));
+    if(P.from&&P.to&&!miss.length)auto();else{const q=P.from||P.to||V[0];if(q)map.setView([q.c[1],q.c[0]],13)}
+  }catch{vsay('Place search is unavailable. Try again in a moment or choose points on the map.')}
+}
+async function spokenOne(id,text){
+  vsay('“'+text+'” Looking for the place…');const my=run;
+  try{const f=await places(text);if(my!==run)return vsay('');if(!f.length){$(id).value=text;if(id!=='via')P[id]=null;return vsay('“'+text+'” was not found. Edit the name or choose it on the map.')}
+    const ref=id==='from'?P.to:P.from||P.to,x=ref?f.reduce((a,b)=>dist(b.c,ref.c)<dist(a.c,ref.c)?b:a):f[0],p={n:x.n,c:[...x.c]};
+    if(id==='via'){V.push(p);$('via').value=''}else P[id]=p;next();show();vsay('Set: '+x.n+(x.d?' ('+x.d+')':'')+'.');if(P.from&&P.to)auto();else map.setView([p.c[1],p.c[0]],13);
+  }catch{vsay('Place search is unavailable. Try again in a moment.')}
+}
+if(SR){
+  $('talk').hidden=false;$('talk').onclick=()=>listen($('talk'),'en-GB','Say, for example: from Zermatt to Schwarzsee via Stafel.',spoken);
+  document.querySelectorAll('.mic').forEach(b=>{b.hidden=false;b.onclick=()=>{const l=LANG[cc]||'sk-SK';let n='';try{n=new Intl.DisplayNames('en',{type:'language'}).of(l.slice(0,2))}catch{}listen(b,l,'Say the name of the place'+(l.startsWith('en')?'.':' (listening for: '+n+').'),t=>spokenOne(b.dataset.f,t))}});
+}
+list();{let k;try{k=localStorage.getItem('oblast')}catch{}setRegion(k||'sk');resume();fromKruh()}
+}
+</script>
+</body>
+</html>
